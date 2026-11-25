@@ -13,11 +13,11 @@ import com.sistemacafe.security.CustomUserDetailsService;
 import com.sistemacafe.security.JwtService;
 import com.sistemacafe.security.UserPrincipal;
 import com.sistemacafe.service.AuthService;
+import com.sistemacafe.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -56,7 +56,6 @@ class AuthServiceTest {
     @Mock
     private CustomUserDetailsService userDetailsService;
 
-    @InjectMocks
     private AuthService authService;
 
     private User user;
@@ -64,6 +63,14 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
+        authService = new AuthServiceImpl(
+                userRepository,
+                roleRepository,
+                passwordEncoder,
+                jwtService,
+                authenticationManager,
+                userDetailsService);
+
         customerRole = Role.builder()
                 .id(1L)
                 .name(RoleType.ROLE_CUSTOMER)

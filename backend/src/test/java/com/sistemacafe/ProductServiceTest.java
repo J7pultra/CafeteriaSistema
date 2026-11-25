@@ -9,11 +9,11 @@ import com.sistemacafe.dto.ProductStockUpdateDto;
 import com.sistemacafe.exception.BusinessRuleException;
 import com.sistemacafe.mapper.ProductMapper;
 import com.sistemacafe.service.ProductService;
+import com.sistemacafe.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,7 +36,6 @@ class ProductServiceTest {
     @Spy
     private ProductMapper productMapper;
 
-    @InjectMocks
     private ProductService productService;
 
     private Product product;
@@ -44,6 +43,8 @@ class ProductServiceTest {
 
     @BeforeEach
     void setUp() {
+        productService = new ProductServiceImpl(productRepository, productMapper);
+
         product = Product.builder()
                 .id(1L)
                 .sku("CAF-CAP-01")

@@ -16,11 +16,11 @@ import com.sistemacafe.dto.OrderItemRequestDto;
 import com.sistemacafe.dto.OrderResponseDto;
 import com.sistemacafe.mapper.OrderMapper;
 import com.sistemacafe.service.OrderService;
+import com.sistemacafe.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -49,7 +49,6 @@ class OrderServiceTest {
     @Spy
     private OrderMapper orderMapper;
 
-    @InjectMocks
     private OrderService orderService;
 
     private Customer customer;
@@ -58,6 +57,8 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
+        orderService = new OrderServiceImpl(orderRepository, customerRepository, productRepository, orderMapper);
+
         customer = Customer.builder()
                 .id(1L)
                 .firstName("Lucía")

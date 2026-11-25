@@ -1,162 +1,91 @@
 package com.sistemacafe.service;
 
 import com.sistemacafe.domain.enums.ProductCategory;
-import com.sistemacafe.domain.model.Product;
-import com.sistemacafe.domain.repository.ProductRepository;
 import com.sistemacafe.dto.ProductRequestDto;
 import com.sistemacafe.dto.ProductResponseDto;
 import com.sistemacafe.dto.ProductStockUpdateDto;
-import com.sistemacafe.exception.DuplicateResourceException;
-import com.sistemacafe.exception.InsufficientStockException;
-import com.sistemacafe.exception.ResourceNotFoundException;
-import com.sistemacafe.mapper.ProductMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
-@Service
-@RequiredArgsConstructor
-public class ProductService {
+/**
+ * Contrato de servicios para la gestión del catálogo de productos y control de inventario.
+ */
+public interface ProductService {
 
-    private final ProductRepository productRepository;
-    private final ProductMapper productMapper;
+    /**
+     * Registra un nuevo producto en catálogo normalizando o generando su SKU único.
+     *
+     * @param requestDto datos del producto a crear
+     * @return producto persistido con su identificador y SKU definitivo
+     */
+    ProductResponseDto createProduct(ProductRequestDto requestDto);
 
-    private static final int DEFAULT_LOW_STOCK_THRESHOLD = 10;
+    /**
+     * Actualiza la información de un producto existente validando unicidad de SKU.
+     *
+     * @param id identificador del producto
+     * @param requestDto nuevos datos del producto
+     * @return producto actualizado
+     */
+    ProductResponseDto updateProduct(Long id, ProductRequestDto requestDto);
 
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = "products", allEntries = true),
-            @CacheEvict(value = "low_stock_products", allEntries = true),
-            @CacheEvict(value = "dashboard_metrics", allEntries = true)
-    })
-    public ProductResponseDto createProduct(ProductRequestDto requestDto) {
-        if (requestDto.getSku() != null && !requestDto.getSku().isBlank()) {
-            String normalizedSku = requestDto.getSku().toUpperCase().trim();
-            if (productRepository.existsBySku(normalizedSku)) {
-                throw new DuplicateResourceException("Ya existe un producto registrado con el SKU: " + normalizedSku);
-            }
-            requestDto.setSku(normalizedSku);
-        } else {
-            String autoSku = "PRD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            while (productRepository.existsBySku(autoSku)) {
-                autoSku = "PRD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            }
-            requestDto.setSku(autoSku);
-        }
+    /**
+     * Obtiene el detalle de un producto por su identificador único.
+     *
+     * @param id identificador del producto
+     * @return detalle del producto encontrado
+     */
+    ProductResponseDto getProductById(Long id);
 
-        Product product = productMapper.toEntity(requestDto);
-        Product saved = productRepository.save(product);
-        return productMapper.toResponseDto(saved);
-    }
+    /**
+     * Obtiene el detalle de un producto a partir de su código SKU.
+     *
+     * @param sku código SKU del producto
+     * @return detalle del producto correspondiente
+     */
+    ProductResponseDto getProductBySku(String sku);
 
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = "product_detail", key = "'id:' + #id"),
-            @CacheEvict(value = "product_detail", key = "'sku:' + #requestDto.sku != null ? #requestDto.sku.toUpperCase().trim() : ''"),
-            @CacheEvict(value = "products", allEntries = true),
-            @CacheEvict(value = "low_stock_products", allEntries = true),
-            @CacheEvict(value = "dashboard_metrics", allEntries = true)
-    })
-    public ProductResponseDto updateProduct(Long id, ProductRequestDto requestDto) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", id));
+    /**
+     * Lista productos paginados, opcionalmente filtrados por categoría.
+     *
+     * @param category categoría opcional para filtrar; si es nula lista los activos
+     * @param pageable configuración de paginación y ordenamiento
+     * @return página de productos encontrados
+     */
+    Page<ProductResponseDto> getAllProducts(ProductCategory category, Pageable pageable);
 
-        if (requestDto.getSku() != null && !requestDto.getSku().isBlank()) {
-            String normalizedSku = requestDto.getSku().toUpperCase().trim();
-            if (!product.getSku().equalsIgnoreCase(normalizedSku) && productRepository.existsBySku(normalizedSku)) {
-                throw new DuplicateResourceException("El SKU " + normalizedSku + " ya pertenece a otro producto en catálogo.");
-            }
-        }
+    /**
+     * Busca productos cuyo nombre, descripción o SKU coincidan con la palabra clave.
+     *
+     * @param keyword término de búsqueda
+     * @param pageable configuración de paginación
+     * @return página de productos coincidentes
+     */
+    Page<ProductResponseDto> searchProducts(String keyword, Pageable pageable);
 
-        productMapper.updateEntityFromDto(product, requestDto);
-        Product updated = productRepository.save(product);
-        return productMapper.toResponseDto(updated);
-    }
+    /**
+     * Ajusta el inventario de un producto sumando o descontando unidades disponibles.
+     *
+     * @param id identificador del producto
+     * @param stockUpdateDto operación (ADD o REDUCE) y cantidad a ajustar
+     * @return producto con el stock actualizado
+     */
+    ProductResponseDto updateStock(Long id, ProductStockUpdateDto stockUpdateDto);
 
-    @Transactional(readOnly = true)
-    @Cacheable(value = "product_detail", key = "'id:' + #id")
-    public ProductResponseDto getProductById(Long id) {
-        return productRepository.findById(id)
-                .map(productMapper::toResponseDto)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", id));
-    }
+    /**
+     * Obtiene los productos activos cuyo stock sea menor o igual al umbral indicado.
+     *
+     * @param threshold límite máximo de existencias; si es nulo usa el umbral por defecto
+     * @return listado de productos con bajo inventario
+     */
+    List<ProductResponseDto> getLowStockProducts(Integer threshold);
 
-    @Transactional(readOnly = true)
-    @Cacheable(value = "product_detail", key = "'sku:' + #sku.toUpperCase().trim()")
-    public ProductResponseDto getProductBySku(String sku) {
-        return productRepository.findBySku(sku.toUpperCase().trim())
-                .map(productMapper::toResponseDto)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", "sku", sku));
-    }
-
-    @Transactional(readOnly = true)
-    public Page<ProductResponseDto> getAllProducts(ProductCategory category, Pageable pageable) {
-        if (category != null) {
-            return productRepository.findByCategory(category, pageable).map(productMapper::toResponseDto);
-        }
-        return productRepository.findByActiveTrue(pageable).map(productMapper::toResponseDto);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<ProductResponseDto> searchProducts(String keyword, Pageable pageable) {
-        return productRepository.searchProducts(keyword, pageable).map(productMapper::toResponseDto);
-    }
-
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = "product_detail", key = "'id:' + #id"),
-            @CacheEvict(value = "products", allEntries = true),
-            @CacheEvict(value = "low_stock_products", allEntries = true),
-            @CacheEvict(value = "dashboard_metrics", allEntries = true)
-    })
-    public ProductResponseDto updateStock(Long id, ProductStockUpdateDto stockUpdateDto) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", id));
-
-        if (stockUpdateDto.getOperation() == ProductStockUpdateDto.StockOperation.ADD) {
-            product.addStock(stockUpdateDto.getQuantity());
-        } else if (stockUpdateDto.getOperation() == ProductStockUpdateDto.StockOperation.REDUCE) {
-            if (product.getStockQuantity() < stockUpdateDto.getQuantity()) {
-                throw new InsufficientStockException(
-                        product.getName(), product.getStockQuantity(), stockUpdateDto.getQuantity());
-            }
-            product.reduceStock(stockUpdateDto.getQuantity());
-        }
-
-        Product saved = productRepository.save(product);
-        return productMapper.toResponseDto(saved);
-    }
-
-    @Transactional(readOnly = true)
-    @Cacheable(value = "low_stock_products", key = "#threshold != null ? #threshold : 10")
-    public List<ProductResponseDto> getLowStockProducts(Integer threshold) {
-        int effectiveThreshold = threshold != null ? threshold : DEFAULT_LOW_STOCK_THRESHOLD;
-        return productRepository.findByStockQuantityLessThanEqualAndActiveTrue(effectiveThreshold)
-                .stream()
-                .map(productMapper::toResponseDto)
-                .collect(Collectors.toList());
-    }
-
-    @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = "product_detail", key = "'id:' + #id"),
-            @CacheEvict(value = "products", allEntries = true),
-            @CacheEvict(value = "low_stock_products", allEntries = true),
-            @CacheEvict(value = "dashboard_metrics", allEntries = true)
-    })
-    public void deactivateProduct(Long id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", id));
-        product.setActive(false);
-        productRepository.save(product);
-    }
+    /**
+     * Desactiva lógicamente un producto para retirarlo del catálogo activo.
+     *
+     * @param id identificador del producto a desactivar
+     */
+    void deactivateProduct(Long id);
 }

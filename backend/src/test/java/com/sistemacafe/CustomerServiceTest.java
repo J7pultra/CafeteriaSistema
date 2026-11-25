@@ -8,11 +8,11 @@ import com.sistemacafe.exception.BusinessRuleException;
 import com.sistemacafe.exception.ResourceNotFoundException;
 import com.sistemacafe.mapper.CustomerMapper;
 import com.sistemacafe.service.CustomerService;
+import com.sistemacafe.service.impl.CustomerServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,7 +34,6 @@ class CustomerServiceTest {
     @Spy
     private CustomerMapper customerMapper;
 
-    @InjectMocks
     private CustomerService customerService;
 
     private Customer customer;
@@ -42,6 +41,8 @@ class CustomerServiceTest {
 
     @BeforeEach
     void setUp() {
+        customerService = new CustomerServiceImpl(customerRepository, customerMapper);
+
         customer = Customer.builder()
                 .id(1L)
                 .firstName("Andrés")

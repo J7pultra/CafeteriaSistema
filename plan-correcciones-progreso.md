@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `12.5%` (`1 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 1 completado — esperando confirmación para iniciar Bloque 2 (`Service` / `ServiceImpl`)
-- **Estado:** Bloque 1 finalizado y verificado
+- **Avance total:** `25.0%` (`2 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 2 completado — esperando confirmación para iniciar Bloque 3 (Desacoplamiento de Roles Quemados / PBAC para +40 Roles)
+- **Estado:** Bloque 2 finalizado y verificado
 
 ---
 
@@ -40,13 +40,15 @@
 ---
 
 ### Bloque 2 (`@BackendDev`): Refactorización `Service` / `ServiceImpl` y Clean Code
-- [ ] Convertir `AuthService`, `ProductService`, `CustomerService`, `OrderService`, `DashboardService` y `UserManagementService` en interfaces con Javadoc en `com.sistemacafe.service`
-- [ ] Mover implementaciones a `com.sistemacafe.service.impl` (`*ServiceImpl`)
-- [ ] Aplicar Clean Code (métodos cohesivos, validaciones privadas, inyección por interfaz en controladores y tests)
-- [ ] Ejecutar `mvn test` sin regresiones
+- [x] Convertir `AuthService`, `ProductService`, `CustomerService`, `OrderService`, `DashboardService` y `UserManagementService` en interfaces con Javadoc en `com.sistemacafe.service`
+- [x] Mover implementaciones a `com.sistemacafe.service.impl` (`*ServiceImpl`)
+- [x] Aplicar Clean Code (métodos cohesivos, validaciones privadas, inyección por interfaz en controladores y tests)
+- [x] Ejecutar `mvn test` sin regresiones
 
 #### Bitácora Bloque 2
-- *Pendiente de ejecución.*
+- **Archivos creados:** `AuthServiceImpl.java`, `ProductServiceImpl.java`, `CustomerServiceImpl.java`, `OrderServiceImpl.java`, `DashboardServiceImpl.java`, `UserManagementServiceImpl.java` en `backend/src/main/java/com/sistemacafe/service/impl/`.
+- **Archivos modificados:** `AuthService.java`, `ProductService.java`, `CustomerService.java`, `OrderService.java`, `DashboardService.java`, `UserManagementService.java` (convertidos a interfaces con Javadoc); `AuthServiceTest.java`, `ProductServiceTest.java`, `CustomerServiceTest.java`, `OrderServiceTest.java` (inyectando exclusivamente interfaces).
+- **Resultado de pruebas:** `mvn test` ejecutado con `58` pruebas ejecutadas, `0` fallos, `0` errores, `0` omitidas (`BUILD SUCCESS`).
 
 ---
 
