@@ -1,0 +1,119 @@
+# Plan de Ejecución y Progreso — Correcciones Técnicas (Plazo 1)
+
+> **Documento inmutable de seguimiento.** No eliminar ni reescribir el contexto ni la estructura base; actualizar únicamente el resumen de avance, las casillas `[x]` y las bitácoras de cierre de cada bloque.
+
+## Contexto Inmutable (Plazo 1)
+- **Evaluador:** Bryam Romero — Coordinador de TI
+- **Responsable:** Juan Huertas — Practicante de TI / Desarrollo
+- **Origen:** Revisión técnica oficial registrada en `correcciones.md` (Plazo 1: máximo 2 días).
+- **Objetivo:** Llevar **Sistema Café Enterprise** a estándar empresarial bajo arquitectura limpia (Clean Code, SOLID, `ApiResponse<T>`, excepciones específicas de dominio, `Service`/`ServiceImpl`, PBAC escalable para +40 roles, trazabilidad `CorrelationId`/MDC + `AuditLog` + AOP, corrección visual de cards en Frontend, agente WebMCP enriquecido por rol y estandarización de `.env`).
+- **Restricciones de ejecución:**
+  - Trabajar estrictamente un bloque secuencial a la vez (Bloque 1 → Bloque 8).
+  - Compilar y aprobar pruebas en cada bloque antes de avanzar al siguiente.
+  - Realizar commit atómico en español por bloque, excluyendo siempre `guia-sustentacion-local.md` y archivos `.env`.
+  - Cero emojis en código, logs o UI y cero secretos expuestos.
+
+---
+
+## Resumen de Avance Global
+- **Avance total:** `12.5%` (`1 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 1 completado — esperando confirmación para iniciar Bloque 2 (`Service` / `ServiceImpl`)
+- **Estado:** Bloque 1 finalizado y verificado
+
+---
+
+## Checklist Detallado por Bloques
+
+### Bloque 1 (`@BackendDev`): Estandarización HTTP (`ApiResponse<T>`) y Control de Excepciones
+- [x] Crear `ApiResponse<T>` y `PagedResponse<T>` en `com.sistemacafe.dto.common`
+- [x] Refactorizar `AuthController`, `ProductController`, `CustomerController`, `OrderController`, `DashboardController` y `UserController` para retornar `ResponseEntity<ApiResponse<...>>`
+- [x] Crear excepciones de dominio (`InsufficientStockException`, `InvalidOrderTransitionException`, `DuplicateResourceException`, `UnauthorizedOperationException`, `InvalidTokenException`, `ExternalServiceException`)
+- [x] Ampliar `ErrorResponse` (`success: false`, `status`, `errorCode`, `message`, `details`, `traceId`, `timestamp`)
+- [x] Ampliar `GlobalExceptionHandler` con handlers dedicados y enmascaramiento seguro de errores `500` con `traceId`
+- [x] Ajustar pruebas unitarias/integración y ejecutar `mvn test` en verde
+
+#### Bitácora Bloque 1
+- **Archivos creados:** `ApiResponse.java`, `PagedResponse.java`, `InsufficientStockException.java`, `InvalidOrderTransitionException.java`, `DuplicateResourceException.java`, `UnauthorizedOperationException.java`, `InvalidTokenException.java`, `ExternalServiceException.java`, `GlobalExceptionHandlerTest.java`, `.gitignore` (exclusión de `guia-sustentacion-local.md`).
+- **Archivos modificados:** `ErrorResponse.java`, `GlobalExceptionHandler.java`, `JwtAuthenticationEntryPoint.java`, `JwtAccessDeniedHandler.java`, `AuthController.java`, `ProductController.java`, `CustomerController.java`, `OrderController.java`, `DashboardController.java`, `UserController.java`, `AuthService.java`, `ProductService.java`, `CustomerService.java`, `OrderService.java`, `UserManagementService.java`, `AuthControllerTest.java`, `ProductControllerTest.java`, `CustomerControllerTest.java`, `OrderControllerTest.java`, `SecurityRbacIntegrationTest.java`.
+- **Resultado de pruebas:** `mvn test` ejecutado con `58` pruebas ejecutadas, `0` fallos, `0` errores, `0` omitidas (`BUILD SUCCESS`).
+
+---
+
+### Bloque 2 (`@BackendDev`): Refactorización `Service` / `ServiceImpl` y Clean Code
+- [ ] Convertir `AuthService`, `ProductService`, `CustomerService`, `OrderService`, `DashboardService` y `UserManagementService` en interfaces con Javadoc en `com.sistemacafe.service`
+- [ ] Mover implementaciones a `com.sistemacafe.service.impl` (`*ServiceImpl`)
+- [ ] Aplicar Clean Code (métodos cohesivos, validaciones privadas, inyección por interfaz en controladores y tests)
+- [ ] Ejecutar `mvn test` sin regresiones
+
+#### Bitácora Bloque 2
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 3 (`@BackendDev`): Desacoplamiento de Roles Quemados (PBAC para +40 Roles)
+- [ ] Crear entidad `Permission` (`permissions`) y relación `@ManyToMany` `roles_permissions` en `Role`
+- [ ] Definir permisos granulares del dominio (`PRODUCT_*`, `STOCK_ADJUST`, `ORDER_*`, `CUSTOMER_*`, `STAFF_BARISTA_MANAGE`, `USER_MANAGE`, `DASHBOARD_VIEW`, `AUDIT_*`, `ORG_STRUCTURE_*`)
+- [ ] Sembrar permisos base e idempotentes por rol en `DataInitializer`
+- [ ] Exponer permisos efectivos en `UserPrincipal.getAuthorities()`
+- [ ] Reemplazar todos los `hasRole(...)` / `hasAnyRole(...)` quemados en controladores por evaluación por permiso
+- [ ] Agregar pruebas de autorización PBAC y ejecutar `mvn test`
+
+#### Bitácora Bloque 3
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 4 (`@BackendDev`): Arquitectura de Auditoría (`AuditLog`, MDC y AOP)
+- [ ] Implementar `CorrelationIdFilter` + SLF4J MDC (`traceId`) conectado a `ApiResponse` y `ErrorResponse`
+- [ ] Crear entidad inmutable `AuditLog` (`audit_logs`), repositorio con `JpaSpecificationExecutor`, `AuditLogService`/`Impl` y sanitizador de secretos
+- [ ] Implementar `@Audited` + aspecto AOP y listeners de seguridad (`AuthenticationSuccessEvent`, `AbstractAuthenticationFailureEvent`, `AccessDeniedHandler`)
+- [ ] Exponer `GET /api/v1/audit-logs` (`AUDIT_READ`) y `POST /api/v1/audit-logs/ai-tool`
+- [ ] Ejecutar `mvn test` en verde
+
+#### Bitácora Bloque 4
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 5 (`@FrontendDev`): Adaptadores `ApiResponse<T>`, Corrección de Cards y Visor de Auditoría
+- [ ] Actualizar clientes en `frontend/src/services/` para `ApiResponse<T>`, `PagedResponse<T>`, `ErrorResponse` y `X-Correlation-Id`
+- [ ] Corregir bugs visuales en cards (`overflow: hidden` solo en contenedor de imagen, `flex flex-col h-full`, `line-clamp-2`, `mt-auto`, `onError` fallback, ocultar SKU en tienda pública, responsive móvil/tablet)
+- [ ] Crear vista de Auditoría visible solo con `AUDIT_READ` conectada a `GET /api/v1/audit-logs`
+- [ ] Ejecutar `npm test` y `npm run build` sin errores
+
+#### Bitácora Bloque 5
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 6 (`@MCPDev`): Adaptación `ApiResponse<T>`, Conocimiento del Negocio, Organigrama por Rol y Auditoría IA
+- [ ] Adaptar `servidor_service_mcp` y `cliente_service_mcp` a `ApiResponse<T>` / `PagedResponse<T>` y propagación de `X-Correlation-Id`
+- [ ] Implementar `consultar_info_negocio` con información pública estructurada
+- [ ] Implementar `consultar_estructura_organizacional` con filtrado estricto por rol (`CUSTOMER`, `BARISTA`, `ADMIN`)
+- [ ] Registrar ejecuciones críticas del agente hacia `/api/v1/audit-logs/ai-tool` con `traceId` y `riskScore`
+- [ ] Agregar y aprobar pruebas `pytest` del agente y filtrado por rol
+
+#### Bitácora Bloque 6
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 7 (`@DevOps`): Estandarización de `.env`, Puertos y Documentación Técnica
+- [ ] Unificar puertos (`backend: 8088`, `frontend: 3000`, `cliente_service_mcp: 8000`, `servidor_service_mcp: 8001`) y corregir `PORT_MCP=7206` y menciones a `FastAPI` en `README.md` y `.env.example`
+- [ ] Crear/documentar `.env.example` en raíz, `backend/`, `frontend/`, `cliente_service_mcp/` y `servidor_service_mcp/`
+- [ ] Verificar `.gitignore` (`.env`, `guia-sustentacion-local.md`) y cero secretos hardcodeados
+
+#### Bitácora Bloque 7
+- *Pendiente de ejecución.*
+
+---
+
+### Bloque 8 (`@DevOps` + Verificación Integral): Pruebas y Despliegue Docker
+- [ ] Ejecutar suites completas (`mvn test`, `npm test`, `npm run build`, `pytest`)
+- [ ] Levantar entorno completo con `docker compose up --build -d` y validar salud de contenedores
+- [ ] Validar en vivo en navegador: login, PBAC, órdenes, `GET /api/v1/audit-logs`, IA por rol y cards
+- [ ] Cerrar progreso al 100%, completar `guia-sustentacion-local.md` y hacer commit final
+
+#### Bitácora Bloque 8
+- *Pendiente de ejecución.*
+

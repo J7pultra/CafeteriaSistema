@@ -7,9 +7,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
+/**
+ * Contrato estándar de error HTTP retornado por la API ante fallos de validación, negocio o infraestructura.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,15 +22,22 @@ import java.util.Map;
 public class ErrorResponse {
 
     @Builder.Default
-    private LocalDateTime timestamp = LocalDateTime.now();
+    private boolean success = false;
 
     private int status;
 
     private String error;
 
+    private String errorCode;
+
     private String message;
 
     private String path;
 
-    private Map<String, String> fieldErrors;
+    private Map<String, String> details;
+
+    private String traceId;
+
+    @Builder.Default
+    private Instant timestamp = Instant.now();
 }

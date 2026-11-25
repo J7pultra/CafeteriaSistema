@@ -6,7 +6,8 @@ import com.sistemacafe.domain.repository.ProductRepository;
 import com.sistemacafe.dto.ProductRequestDto;
 import com.sistemacafe.dto.ProductResponseDto;
 import com.sistemacafe.dto.ProductStockUpdateDto;
-import com.sistemacafe.exception.BusinessRuleException;
+import com.sistemacafe.exception.DuplicateResourceException;
+import com.sistemacafe.exception.InsufficientStockException;
 import com.sistemacafe.exception.ResourceNotFoundException;
 import com.sistemacafe.mapper.ProductMapper;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,7 @@ public class ProductService {
         if (requestDto.getSku() != null && !requestDto.getSku().isBlank()) {
             String normalizedSku = requestDto.getSku().toUpperCase().trim();
             if (productRepository.existsBySku(normalizedSku)) {
-                throw new BusinessRuleException("Ya existe un producto registrado con el SKU: " + normalizedSku);
+                throw new DuplicateResourceException("Ya existe un producto registrado con el SKU: " + normalizedSku);
             }
             requestDto.setSku(normalizedSku);
         } else {
@@ -72,7 +73,7 @@ public class ProductService {
         if (requestDto.getSku() != null && !requestDto.getSku().isBlank()) {
             String normalizedSku = requestDto.getSku().toUpperCase().trim();
             if (!product.getSku().equalsIgnoreCase(normalizedSku) && productRepository.existsBySku(normalizedSku)) {
-                throw new BusinessRuleException("El SKU " + normalizedSku + " ya pertenece a otro producto en catálogo.");
+                throw new DuplicateResourceException("El SKU " + normalizedSku + " ya pertenece a otro producto en catálogo.");
             }
         }
 
@@ -124,6 +125,10 @@ public class ProductService {
         if (stockUpdateDto.getOperation() == ProductStockUpdateDto.StockOperation.ADD) {
             product.addStock(stockUpdateDto.getQuantity());
         } else if (stockUpdateDto.getOperation() == ProductStockUpdateDto.StockOperation.REDUCE) {
+            if (product.getStockQuantity() < stockUpdateDto.getQuantity()) {
+                throw new InsufficientStockException(
+                        product.getName(), product.getStockQuantity(), stockUpdateDto.getQuantity());
+            }
             product.reduceStock(stockUpdateDto.getQuantity());
         }
 

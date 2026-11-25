@@ -8,6 +8,7 @@ import com.sistemacafe.domain.repository.UserRepository;
 import com.sistemacafe.dto.BaristaCreateRequestDto;
 import com.sistemacafe.dto.StaffUserResponseDto;
 import com.sistemacafe.exception.BusinessRuleException;
+import com.sistemacafe.exception.DuplicateResourceException;
 import com.sistemacafe.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,11 +40,11 @@ public class UserManagementService {
         String email = dto.getEmail().toLowerCase().trim();
 
         if (userRepository.existsByUsername(username)) {
-            throw new BusinessRuleException("El nombre de usuario '" + username + "' ya se encuentra registrado.");
+            throw new DuplicateResourceException("El nombre de usuario '" + username + "' ya se encuentra registrado.");
         }
 
         if (userRepository.existsByEmail(email)) {
-            throw new BusinessRuleException("El correo electrónico '" + email + "' ya se encuentra registrado.");
+            throw new DuplicateResourceException("El correo electrónico '" + email + "' ya se encuentra registrado.");
         }
 
         Role baristaRole = roleRepository.findByName(RoleType.ROLE_BARISTA)

@@ -124,7 +124,8 @@ class SecurityRbacIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(99));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(99));
     }
 
     @Test
@@ -133,7 +134,9 @@ class SecurityRbacIntegrationTest {
     void shouldDenyDashboardAccessForBarista() throws Exception {
         mockMvc.perform(get("/api/v1/dashboard/metrics"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.status").value(403));
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"));
     }
 
     @Test
@@ -152,8 +155,9 @@ class SecurityRbacIntegrationTest {
 
         mockMvc.perform(get("/api/v1/dashboard/metrics"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalRevenueWeek").value(2500.00))
-                .andExpect(jsonPath("$.totalOrdersWeek").value(60));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.totalRevenueWeek").value(2500.00))
+                .andExpect(jsonPath("$.data.totalOrdersWeek").value(60));
     }
 
     @Test
@@ -162,7 +166,9 @@ class SecurityRbacIntegrationTest {
         mockMvc.perform(post("/api/v1/orders/checkout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("AUTH_UNAUTHORIZED"));
     }
 
     @Test
@@ -205,6 +211,7 @@ class SecurityRbacIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.username").value("nuevo_barista"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.username").value("nuevo_barista"));
     }
 }

@@ -73,8 +73,10 @@ class ProductControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(5))
-                .andExpect(jsonPath("$.sku").value("CAF-AME-01"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.data.id").value(5))
+                .andExpect(jsonPath("$.data.sku").value("CAF-AME-01"));
     }
 
     @Test
@@ -97,6 +99,7 @@ class ProductControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(stockDto)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stockQuantity").value(50));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.stockQuantity").value(50));
     }
 }

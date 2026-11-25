@@ -52,3 +52,6 @@ Thumbs.db
 # Temporary zip files and templates
 *.zip
 plantilla*
+
+# Local study & defense guide (never commit)
+guia-sustentacion-local.md

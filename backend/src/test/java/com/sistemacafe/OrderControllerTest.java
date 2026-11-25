@@ -77,10 +77,12 @@ class OrderControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(100))
-                .andExpect(jsonPath("$.orderNumber").value("ORD-8F3A29B1"))
-                .andExpect(jsonPath("$.status").value("CONFIRMADO"))
-                .andExpect(jsonPath("$.totalAmount").value(33.60));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.data.id").value(100))
+                .andExpect(jsonPath("$.data.orderNumber").value("ORD-8F3A29B1"))
+                .andExpect(jsonPath("$.data.status").value("CONFIRMADO"))
+                .andExpect(jsonPath("$.data.totalAmount").value(33.60));
     }
 
     @Test
@@ -96,6 +98,8 @@ class OrderControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.items").exists());
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.details.items").exists());
     }
 }

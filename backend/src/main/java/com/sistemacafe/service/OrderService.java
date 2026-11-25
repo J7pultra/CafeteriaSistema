@@ -12,6 +12,8 @@ import com.sistemacafe.dto.OrderCreateRequestDto;
 import com.sistemacafe.dto.OrderItemRequestDto;
 import com.sistemacafe.dto.OrderResponseDto;
 import com.sistemacafe.exception.BusinessRuleException;
+import com.sistemacafe.exception.InsufficientStockException;
+import com.sistemacafe.exception.InvalidOrderTransitionException;
 import com.sistemacafe.exception.ResourceNotFoundException;
 import com.sistemacafe.mapper.OrderMapper;
 import lombok.RequiredArgsConstructor;
@@ -71,6 +73,10 @@ public class OrderService {
 
             if (!product.isActive()) {
                 throw new BusinessRuleException("El producto " + product.getName() + " está inactivo en catálogo.");
+            }
+
+            if (product.getStockQuantity() < itemDto.getQuantity()) {
+                throw new InsufficientStockException(product.getName(), product.getStockQuantity(), itemDto.getQuantity());
             }
 
             product.reduceStock(itemDto.getQuantity());
@@ -178,11 +184,11 @@ public class OrderService {
         OrderStatus normNew = normalizeStatus(newStatus);
 
         if (normCurrent == OrderStatus.CANCELADO) {
-            throw new BusinessRuleException("No se puede modificar el estado de una orden cancelada.");
+            throw new InvalidOrderTransitionException("No se puede modificar el estado de una orden cancelada.");
         }
 
         if (normCurrent == OrderStatus.ENTREGADO && normNew != OrderStatus.ENTREGADO) {
-            throw new BusinessRuleException("Una orden ya entregada no puede cambiar de estado.");
+            throw new InvalidOrderTransitionException("Una orden ya entregada no puede cambiar de estado.");
         }
 
         if (normNew == OrderStatus.CANCELADO) {
@@ -190,7 +196,7 @@ public class OrderService {
         }
 
         if (!isValidStatusTransition(normCurrent, normNew)) {
-            throw new BusinessRuleException(
+            throw new InvalidOrderTransitionException(
                 String.format("Transición de estado no permitida: de %s a %s. El flujo válido es: PENDIENTE -> CONFIRMADO -> EN_PREPARACION -> LISTO -> ENTREGADO",
                         current, newStatus)
             );

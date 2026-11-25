@@ -2,6 +2,7 @@ package com.sistemacafe.controller;
 
 import com.sistemacafe.dto.BaristaCreateRequestDto;
 import com.sistemacafe.dto.StaffUserResponseDto;
+import com.sistemacafe.dto.common.ApiResponse;
 import com.sistemacafe.service.UserManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -32,21 +34,32 @@ public class UserController {
 
     @GetMapping("/baristas")
     @Operation(summary = "Listar baristas registrados", description = "Retorna todas las cuentas con rol ROLE_BARISTA")
-    public ResponseEntity<List<StaffUserResponseDto>> listBaristas() {
-        return ResponseEntity.ok(userManagementService.listBaristas());
+    public ResponseEntity<ApiResponse<List<StaffUserResponseDto>>> listBaristas() {
+        List<StaffUserResponseDto> baristas = userManagementService.listBaristas();
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Listado de baristas obtenido",
+                baristas,
+                Map.of("count", baristas.size())
+        ));
     }
 
     @PostMapping("/baristas")
     @Operation(summary = "Registrar nuevo barista", description = "Crea una cuenta operativa con rol ROLE_BARISTA (solo Administrador)")
-    public ResponseEntity<StaffUserResponseDto> createBarista(@Valid @RequestBody BaristaCreateRequestDto request) {
-        return new ResponseEntity<>(userManagementService.createBarista(request), HttpStatus.CREATED);
+    public ResponseEntity<ApiResponse<StaffUserResponseDto>> createBarista(@Valid @RequestBody BaristaCreateRequestDto request) {
+        return new ResponseEntity<>(
+                ApiResponse.created("Barista registrado exitosamente", userManagementService.createBarista(request)),
+                HttpStatus.CREATED
+        );
     }
 
     @PatchMapping("/{id}/status")
     @Operation(summary = "Activar o desactivar cuenta de barista", description = "Habilita o suspende el acceso de un barista registrado")
-    public ResponseEntity<StaffUserResponseDto> updateBaristaStatus(
+    public ResponseEntity<ApiResponse<StaffUserResponseDto>> updateBaristaStatus(
             @PathVariable Long id,
             @RequestParam boolean enabled) {
-        return ResponseEntity.ok(userManagementService.updateUserStatus(id, enabled));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Estado de cuenta actualizado exitosamente",
+                userManagementService.updateUserStatus(id, enabled)
+        ));
     }
 }

@@ -1,6 +1,7 @@
 package com.sistemacafe.controller;
 
 import com.sistemacafe.dto.DashboardMetricDto;
+import com.sistemacafe.dto.common.ApiResponse;
 import com.sistemacafe.service.DashboardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +23,10 @@ public class DashboardController {
     @GetMapping("/metrics")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Obtener métricas ejecutivas de negocio", description = "Retorna ingresos semanales, número de órdenes, nuevos clientes y alertas de inventario")
-    public ResponseEntity<DashboardMetricDto> getDashboardMetrics() {
-        return ResponseEntity.ok(dashboardService.getDashboardMetrics());
+    public ResponseEntity<ApiResponse<DashboardMetricDto>> getDashboardMetrics() {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Métricas ejecutivas consultadas exitosamente",
+                dashboardService.getDashboardMetrics()
+        ));
     }
 }

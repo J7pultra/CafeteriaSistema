@@ -4,7 +4,7 @@ import com.sistemacafe.domain.model.Customer;
 import com.sistemacafe.domain.repository.CustomerRepository;
 import com.sistemacafe.dto.CustomerRequestDto;
 import com.sistemacafe.dto.CustomerResponseDto;
-import com.sistemacafe.exception.BusinessRuleException;
+import com.sistemacafe.exception.DuplicateResourceException;
 import com.sistemacafe.exception.ResourceNotFoundException;
 import com.sistemacafe.mapper.CustomerMapper;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class CustomerService {
     public CustomerResponseDto createCustomer(CustomerRequestDto requestDto) {
         String normalizedEmail = requestDto.getEmail().toLowerCase().trim();
         if (customerRepository.existsByEmail(normalizedEmail)) {
-            throw new BusinessRuleException("Ya existe un cliente registrado con el correo: " + normalizedEmail);
+            throw new DuplicateResourceException("Ya existe un cliente registrado con el correo: " + normalizedEmail);
         }
 
         Customer customer = customerMapper.toEntity(requestDto);
@@ -42,7 +42,7 @@ public class CustomerService {
 
         String normalizedEmail = requestDto.getEmail().toLowerCase().trim();
         if (!customer.getEmail().equalsIgnoreCase(normalizedEmail) && customerRepository.existsByEmail(normalizedEmail)) {
-            throw new BusinessRuleException("El correo " + normalizedEmail + " ya está en uso por otro cliente.");
+            throw new DuplicateResourceException("El correo " + normalizedEmail + " ya está en uso por otro cliente.");
         }
 
         customerMapper.updateEntityFromDto(customer, requestDto);
