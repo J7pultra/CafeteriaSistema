@@ -44,8 +44,8 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Crear nuevo producto", description = "Registra un nuevo producto de cafetería (exclusivo para Administrador)")
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
+    @Operation(summary = "Crear nuevo producto", description = "Registra un nuevo producto de cafetería (requiere permiso PRODUCT_CREATE)")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Producto creado con éxito"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validación de campos fallida"),
@@ -91,7 +91,7 @@ public class ProductController {
     }
 
     @GetMapping("/low-stock")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     @Operation(summary = "Productos con stock bajo", description = "Lista productos cuyo inventario está por debajo del umbral de alerta (default 10 unidades)")
     public ResponseEntity<ApiResponse<List<ProductResponseDto>>> getLowStockProducts(
             @Parameter(description = "Umbral opcional", example = "10") @RequestParam(required = false) Integer threshold) {
@@ -104,8 +104,8 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Actualizar información de producto", description = "Modifica características, precio, categoría y stock del producto (exclusivo Administrador)")
+    @PreAuthorize("hasAuthority('PRODUCT_UPDATE')")
+    @Operation(summary = "Actualizar información de producto", description = "Modifica características, precio, categoría y stock del producto (requiere permiso PRODUCT_UPDATE)")
     public ResponseEntity<ApiResponse<ProductResponseDto>> updateProduct(
             @PathVariable Long id,
             @Valid @RequestBody ProductRequestDto requestDto) {
@@ -113,7 +113,7 @@ public class ProductController {
     }
 
     @PatchMapping("/{id}/stock")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     @Operation(summary = "Ajustar stock de producto", description = "Permite incrementar o reducir unidades de stock para reposición o mermas")
     public ResponseEntity<ApiResponse<ProductResponseDto>> updateStock(
             @PathVariable Long id,
@@ -122,8 +122,8 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Desactivar producto", description = "Desactiva el producto del catálogo comercial (exclusivo Administrador)")
+    @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
+    @Operation(summary = "Desactivar producto", description = "Desactiva el producto del catálogo comercial (requiere permiso PRODUCT_DELETE)")
     public ResponseEntity<ApiResponse<Void>> deactivateProduct(@PathVariable Long id) {
         productService.deactivateProduct(id);
         return ResponseEntity.ok(ApiResponse.ok("Producto desactivado exitosamente", null));

@@ -64,9 +64,7 @@ public class AuthServiceImpl implements AuthService {
             return buildAuthResponse(
                     accessToken,
                     refreshToken,
-                    userPrincipal.getUsername(),
-                    userPrincipal.getEmail(),
-                    userPrincipal.getAuthorities());
+                    userPrincipal);
         } catch (BadCredentialsException ex) {
             throw new BadCredentialsException("Credenciales inválidas: usuario o contraseña incorrectos.");
         }
@@ -101,9 +99,7 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(
                 accessToken,
                 refreshToken,
-                savedUser.getUsername(),
-                savedUser.getEmail(),
-                userPrincipal.getAuthorities());
+                userPrincipal);
     }
 
     @Override
@@ -117,14 +113,8 @@ public class AuthServiceImpl implements AuthService {
         String username = jwtService.extractUsername(refreshToken);
         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
         String newAccessToken = jwtService.generateToken(userDetails);
-        String email = userDetails instanceof UserPrincipal principal ? principal.getEmail() : "";
 
-        return buildAuthResponse(
-                newAccessToken,
-                refreshToken,
-                userDetails.getUsername(),
-                email,
-                userDetails.getAuthorities());
+        return buildAuthResponse(newAccessToken, refreshToken, userDetails);
     }
 
     private void validateUniqueCredentials(String username, String email) {
@@ -149,21 +139,38 @@ public class AuthServiceImpl implements AuthService {
     private AuthResponseDto buildAuthResponse(
             String accessToken,
             String refreshToken,
-            String username,
-            String email,
-            Collection<? extends GrantedAuthority> authorities) {
-        List<String> roles = authorities.stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList());
+            UserDetails userDetails) {
+        String email = "";
+        List<String> roles;
+        List<String> permissions;
+
+        if (userDetails instanceof UserPrincipal principal) {
+            email = principal.getEmail();
+            roles = principal.getRoles();
+            permissions = principal.getPermissions();
+        } else {
+            Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
+            roles = authorities.stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .filter(auth -> auth.startsWith("ROLE_"))
+                    .sorted()
+                    .collect(Collectors.toList());
+            permissions = authorities.stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .filter(auth -> !auth.startsWith("ROLE_"))
+                    .sorted()
+                    .collect(Collectors.toList());
+        }
 
         return AuthResponseDto.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .tokenType(TOKEN_TYPE_BEARER)
                 .expiresInMs(jwtService.getJwtExpirationMs())
-                .username(username)
+                .username(userDetails.getUsername())
                 .email(email)
                 .roles(roles)
+                .permissions(permissions)
                 .build();
     }
 }

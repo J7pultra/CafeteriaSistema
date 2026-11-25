@@ -38,4 +38,7 @@ public class AuthResponseDto {
 
     @Schema(example = "[\"ROLE_BARISTA\"]")
     private List<String> roles;
+
+    @Schema(example = "[\"ORDER_READ\", \"ORDER_STATUS_UPDATE\", \"STOCK_ADJUST\"]")
+    private List<String> permissions;
 }

@@ -21,7 +21,7 @@ public class DashboardController {
     private final DashboardService dashboardService;
 
     @GetMapping("/metrics")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('DASHBOARD_VIEW')")
     @Operation(summary = "Obtener métricas ejecutivas de negocio", description = "Retorna ingresos semanales, número de órdenes, nuevos clientes y alertas de inventario")
     public ResponseEntity<ApiResponse<DashboardMetricDto>> getDashboardMetrics() {
         return ResponseEntity.ok(ApiResponse.ok(

@@ -26,14 +26,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Personal y Baristas", description = "Gestión exclusiva de cuentas de barista por el administrador")
+@Tag(name = "Personal y Baristas", description = "Gestión de cuentas operativas de barista controlada por permisos granulares")
 public class UserController {
 
     private final UserManagementService userManagementService;
 
     @GetMapping("/baristas")
-    @Operation(summary = "Listar baristas registrados", description = "Retorna todas las cuentas con rol ROLE_BARISTA")
+    @PreAuthorize("hasAnyAuthority('STAFF_BARISTA_MANAGE', 'USER_MANAGE')")
+    @Operation(summary = "Listar baristas registrados", description = "Retorna todas las cuentas operativas con rol de barista")
     public ResponseEntity<ApiResponse<List<StaffUserResponseDto>>> listBaristas() {
         List<StaffUserResponseDto> baristas = userManagementService.listBaristas();
         return ResponseEntity.ok(ApiResponse.ok(
@@ -44,7 +44,8 @@ public class UserController {
     }
 
     @PostMapping("/baristas")
-    @Operation(summary = "Registrar nuevo barista", description = "Crea una cuenta operativa con rol ROLE_BARISTA (solo Administrador)")
+    @PreAuthorize("hasAuthority('STAFF_BARISTA_MANAGE')")
+    @Operation(summary = "Registrar nuevo barista", description = "Crea una cuenta operativa con rol barista (requiere permiso STAFF_BARISTA_MANAGE)")
     public ResponseEntity<ApiResponse<StaffUserResponseDto>> createBarista(@Valid @RequestBody BaristaCreateRequestDto request) {
         return new ResponseEntity<>(
                 ApiResponse.created("Barista registrado exitosamente", userManagementService.createBarista(request)),
@@ -53,7 +54,8 @@ public class UserController {
     }
 
     @PatchMapping("/{id}/status")
-    @Operation(summary = "Activar o desactivar cuenta de barista", description = "Habilita o suspende el acceso de un barista registrado")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @Operation(summary = "Activar o desactivar cuenta operativa", description = "Habilita o suspende el acceso de una cuenta operativa (requiere permiso USER_MANAGE)")
     public ResponseEntity<ApiResponse<StaffUserResponseDto>> updateBaristaStatus(
             @PathVariable Long id,
             @RequestParam boolean enabled) {

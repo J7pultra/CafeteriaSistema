@@ -97,7 +97,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     private void validateStatusTransition(User user, boolean enabled) {
         boolean isAdmin = user.getRoles().stream()
-                .anyMatch(role -> role.getName() == RoleType.ROLE_ADMIN);
+                .anyMatch(role -> RoleType.ROLE_ADMIN.name().equals(role.getName()));
         if (isAdmin && !enabled) {
             throw new BusinessRuleException("No se puede desactivar una cuenta de Administrador.");
         }
@@ -105,7 +105,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     private StaffUserResponseDto toStaffDto(User user) {
         List<String> roleNames = user.getRoles().stream()
-                .map(role -> role.getName().name())
+                .map(Role::getName)
                 .sorted()
                 .collect(Collectors.toList());
 

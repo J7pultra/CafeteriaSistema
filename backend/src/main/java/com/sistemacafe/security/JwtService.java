@@ -32,10 +32,22 @@ public class JwtService {
 
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> extraClaims = new HashMap<>();
-        List<String> roles = userDetails.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList());
-        extraClaims.put("roles", roles);
+        if (userDetails instanceof UserPrincipal principal) {
+            extraClaims.put("roles", principal.getRoles());
+            extraClaims.put("permissions", principal.getPermissions());
+        } else {
+            List<String> authorities = userDetails.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .collect(Collectors.toList());
+            List<String> roles = authorities.stream()
+                    .filter(auth -> auth.startsWith("ROLE_"))
+                    .collect(Collectors.toList());
+            List<String> permissions = authorities.stream()
+                    .filter(auth -> !auth.startsWith("ROLE_"))
+                    .collect(Collectors.toList());
+            extraClaims.put("roles", roles.isEmpty() ? authorities : roles);
+            extraClaims.put("permissions", permissions);
+        }
 
         return buildToken(extraClaims, userDetails.getUsername(), jwtExpirationMs);
     }

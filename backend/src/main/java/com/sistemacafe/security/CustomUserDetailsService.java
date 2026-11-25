@@ -19,7 +19,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
         User user = userRepository.findByUsernameWithRoles(usernameOrEmail)
-                .or(() -> userRepository.findByEmail(usernameOrEmail))
+                .or(() -> userRepository.findByEmailWithRoles(usernameOrEmail))
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con identificador: " + usernameOrEmail));
 
         return UserPrincipal.create(user);

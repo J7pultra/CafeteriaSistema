@@ -3,7 +3,8 @@ package com.sistemacafe.exception;
 import lombok.Getter;
 
 /**
- * Se lanza cuando se intenta registrar una entidad con un identificador único ya existente (SKU, correo, usuario).
+ * Se lanza cuando se intenta registrar una entidad con un identificador único
+ * ya existente (SKU, correo, usuario).
  */
 @Getter
 public class DuplicateResourceException extends BusinessRuleException {
@@ -14,4 +15,3 @@ public class DuplicateResourceException extends BusinessRuleException {
         super(message);
     }
 }
-

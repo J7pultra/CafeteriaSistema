@@ -6,12 +6,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Contrato de servicios para administración de clientes y programa de fidelización.
+ * Contrato de servicios para administración de clientes y programa de
+ * fidelización.
  */
 public interface CustomerService {
 
     /**
-     * Registra un nuevo cliente verificando que su correo electrónico no esté duplicado.
+     * Registra un nuevo cliente verificando que su correo electrónico no esté
+     * duplicado.
      *
      * @param requestDto datos de alta del cliente
      * @return cliente creado
@@ -21,7 +23,7 @@ public interface CustomerService {
     /**
      * Actualiza los datos de un cliente existente garantizando unicidad de correo.
      *
-     * @param id identificador del cliente
+     * @param id         identificador del cliente
      * @param requestDto datos actualizados del cliente
      * @return cliente actualizado
      */
@@ -52,9 +54,10 @@ public interface CustomerService {
     Page<CustomerResponseDto> getAllCustomers(Pageable pageable);
 
     /**
-     * Busca clientes activos según un término coincidente en nombre, apellido o correo.
+     * Busca clientes activos según un término coincidente en nombre, apellido o
+     * correo.
      *
-     * @param keyword palabra clave de búsqueda
+     * @param keyword  palabra clave de búsqueda
      * @param pageable configuración de paginación
      * @return página de clientes coincidentes
      */
@@ -70,7 +73,7 @@ public interface CustomerService {
     /**
      * Suma puntos de fidelización al cliente indicado y recalcula su nivel.
      *
-     * @param id identificador del cliente
+     * @param id     identificador del cliente
      * @param points cantidad de puntos a acreditar
      * @return cliente actualizado con sus puntos y nivel vigentes
      */

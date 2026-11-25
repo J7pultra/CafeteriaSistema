@@ -81,8 +81,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "cliente_standard", roles = {"CUSTOMER"})
-    @DisplayName("POST /api/v1/products con rol CUSTOMER debe retornar 403 Forbidden")
+    @WithMockUser(username = "cliente_standard", authorities = {"ROLE_CUSTOMER", "PRODUCT_READ", "ORDER_READ", "ORDER_CREATE", "CUSTOMER_READ"})
+    @DisplayName("POST /api/v1/products sin permiso PRODUCT_CREATE debe retornar 403 Forbidden")
     void shouldDenyProductCreationForCustomerRole() throws Exception {
         ProductRequestDto request = ProductRequestDto.builder()
                 .sku("COF-DENIED-01")
@@ -101,8 +101,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin_user", roles = {"ADMIN"})
-    @DisplayName("POST /api/v1/products con rol ADMIN debe retornar 201 Created")
+    @WithMockUser(username = "admin_user", authorities = {"ROLE_ADMIN", "PRODUCT_CREATE"})
+    @DisplayName("POST /api/v1/products con permiso PRODUCT_CREATE debe retornar 201 Created")
     void shouldAllowProductCreationForAdminRole() throws Exception {
         ProductRequestDto request = ProductRequestDto.builder()
                 .sku("COF-ALLOWED-01")
@@ -129,8 +129,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "barista_user", roles = {"BARISTA"})
-    @DisplayName("GET /api/v1/dashboard/metrics con rol BARISTA debe retornar 403 Forbidden")
+    @WithMockUser(username = "barista_user", authorities = {"ROLE_BARISTA", "STOCK_ADJUST", "ORDER_LIST"})
+    @DisplayName("GET /api/v1/dashboard/metrics sin permiso DASHBOARD_VIEW debe retornar 403 Forbidden")
     void shouldDenyDashboardAccessForBarista() throws Exception {
         mockMvc.perform(get("/api/v1/dashboard/metrics"))
                 .andExpect(status().isForbidden())
@@ -140,8 +140,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin_user", roles = {"ADMIN"})
-    @DisplayName("GET /api/v1/dashboard/metrics con rol ADMIN debe retornar 200 OK")
+    @WithMockUser(username = "auditor_custom", authorities = {"ROLE_AUDITOR_FINANCIERO", "DASHBOARD_VIEW"})
+    @DisplayName("GET /api/v1/dashboard/metrics con rol personalizado y permiso DASHBOARD_VIEW debe retornar 200 OK")
     void shouldAllowDashboardAccessForAdmin() throws Exception {
         DashboardMetricDto metrics = DashboardMetricDto.builder()
                 .totalRevenueWeek(new BigDecimal("2500.00"))
@@ -172,8 +172,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "cliente_standard", roles = {"CUSTOMER"})
-    @DisplayName("POST /api/v1/users/baristas con rol CUSTOMER debe retornar 403 Forbidden")
+    @WithMockUser(username = "cliente_standard", authorities = {"ROLE_CUSTOMER", "ORDER_CREATE"})
+    @DisplayName("POST /api/v1/users/baristas sin permiso STAFF_BARISTA_MANAGE debe retornar 403 Forbidden")
     void shouldDenyBaristaCreationForCustomer() throws Exception {
         BaristaCreateRequestDto request = BaristaCreateRequestDto.builder()
                 .username("nuevo_barista")
@@ -188,8 +188,8 @@ class SecurityRbacIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin_user", roles = {"ADMIN"})
-    @DisplayName("POST /api/v1/users/baristas con rol ADMIN debe retornar 201 Created")
+    @WithMockUser(username = "admin_user", authorities = {"ROLE_ADMIN", "STAFF_BARISTA_MANAGE"})
+    @DisplayName("POST /api/v1/users/baristas con permiso STAFF_BARISTA_MANAGE debe retornar 201 Created")
     void shouldAllowBaristaCreationForAdmin() throws Exception {
         BaristaCreateRequestDto request = BaristaCreateRequestDto.builder()
                 .username("nuevo_barista")

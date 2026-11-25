@@ -39,7 +39,7 @@ public class CustomerController {
     private final CustomerService customerService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('CUSTOMER_CREATE')")
     @Operation(summary = "Crear nuevo cliente", description = "Registra un nuevo cliente con nivel inicial BRONZE y validación de correo único")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Cliente creado exitosamente"),
@@ -56,7 +56,7 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('CUSTOMER_READ')")
     @Operation(summary = "Obtener cliente por ID", description = "Retorna el perfil completo del cliente y su saldo de puntos de fidelidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Cliente encontrado"),
@@ -68,7 +68,7 @@ public class CustomerController {
     }
 
     @GetMapping("/email/{email}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('CUSTOMER_READ')")
     @Operation(summary = "Obtener cliente por correo", description = "Busca un cliente por su dirección de email única")
     public ResponseEntity<ApiResponse<CustomerResponseDto>> getCustomerByEmail(
             @Parameter(description = "Email del cliente") @PathVariable String email) {
@@ -76,7 +76,7 @@ public class CustomerController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('CUSTOMER_LIST')")
     @Operation(summary = "Listar clientes paginados", description = "Retorna una página de clientes activos")
     public ResponseEntity<ApiResponse<PagedResponse<CustomerResponseDto>>> getAllCustomers(
             @PageableDefault(size = 20, sort = "lastName", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -85,7 +85,7 @@ public class CustomerController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('CUSTOMER_LIST')")
     @Operation(summary = "Buscar clientes por coincidencia", description = "Filtra clientes por coincidencia en nombre, apellido o correo")
     public ResponseEntity<ApiResponse<PagedResponse<CustomerResponseDto>>> searchCustomers(
             @Parameter(description = "Término de búsqueda", example = "Valdez") @RequestParam String query,
@@ -95,7 +95,7 @@ public class CustomerController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('CUSTOMER_UPDATE')")
     @Operation(summary = "Actualizar datos de cliente", description = "Modifica los datos personales y de contacto de un cliente existente")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Cliente actualizado correctamente"),
@@ -110,7 +110,7 @@ public class CustomerController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('CUSTOMER_DELETE')")
     @Operation(summary = "Desactivar cliente", description = "Desactiva lógicamente el cliente para preservar el historial de órdenes")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Cliente desactivado exitosamente"),

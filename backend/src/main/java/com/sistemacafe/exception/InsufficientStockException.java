@@ -3,7 +3,8 @@ package com.sistemacafe.exception;
 import lombok.Getter;
 
 /**
- * Se lanza cuando la cantidad solicitada de un producto supera las existencias disponibles.
+ * Se lanza cuando la cantidad solicitada de un producto supera las existencias
+ * disponibles.
  */
 @Getter
 public class InsufficientStockException extends BusinessRuleException {
@@ -20,4 +21,3 @@ public class InsufficientStockException extends BusinessRuleException {
         super(message);
     }
 }
-

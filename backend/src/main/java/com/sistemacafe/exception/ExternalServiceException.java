@@ -4,7 +4,8 @@ import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 /**
- * Se lanza ante fallos de conectividad o respuesta de servicios externos (Redis, proveedores externos).
+ * Se lanza ante fallos de conectividad o respuesta de servicios externos
+ * (Redis, proveedores externos).
  */
 @Getter
 public class ExternalServiceException extends RuntimeException {
@@ -21,4 +22,3 @@ public class ExternalServiceException extends RuntimeException {
         this.status = status != null ? status : HttpStatus.SERVICE_UNAVAILABLE;
     }
 }
-

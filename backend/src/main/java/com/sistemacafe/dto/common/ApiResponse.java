@@ -16,7 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Envoltura estandarizada para todas las respuestas HTTP exitosas de la API REST.
+ * Envoltura estandarizada para todas las respuestas HTTP exitosas de la API
+ * REST.
  *
  * @param <T> Tipo del payload encapsulado en {@code data}.
  */
@@ -45,7 +46,8 @@ public class ApiResponse<T> {
     private Instant timestamp = Instant.now();
 
     /**
-     * Resuelve el identificador de traza desde SLF4J MDC o genera uno corto si no existe contexto activo.
+     * Resuelve el identificador de traza desde SLF4J MDC o genera uno corto si no
+     * existe contexto activo.
      */
     public static String resolveTraceId() {
         String mdcTrace = MDC.get("traceId");
@@ -89,4 +91,3 @@ public class ApiResponse<T> {
                 .build();
     }
 }
-

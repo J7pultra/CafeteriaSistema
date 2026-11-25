@@ -40,7 +40,7 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("/checkout")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('ORDER_CREATE')")
     @Operation(summary = "Checkout de compra para cuenta autenticada", description = "Procesa pedidos de usuarios autenticados y crea automáticamente su perfil de fidelización si es su primera compra")
     public ResponseEntity<ApiResponse<OrderResponseDto>> guestCheckout(@Valid @RequestBody GuestCheckoutRequestDto requestDto) {
         OrderResponseDto created = orderService.processGuestCheckout(requestDto);
@@ -52,7 +52,7 @@ public class OrderController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('ORDER_CREATE')")
     @Operation(summary = "Crear nueva orden de compra", description = "Genera un pedido con descuento atómico de stock, cálculo de impuestos y puntos de fidelidad")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Orden creada exitosamente"),
@@ -69,21 +69,21 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
     @Operation(summary = "Obtener orden por ID", description = "Recupera la orden y el desglose de todos sus items")
     public ResponseEntity<ApiResponse<OrderResponseDto>> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok("Orden encontrada", orderService.getOrderById(id)));
     }
 
     @GetMapping("/number/{orderNumber}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
     @Operation(summary = "Obtener orden por número de pedido", description = "Búsqueda por código de tracking único (ej. ORD-8F3A29B1)")
     public ResponseEntity<ApiResponse<OrderResponseDto>> getOrderByNumber(@PathVariable String orderNumber) {
         return ResponseEntity.ok(ApiResponse.ok("Orden encontrada", orderService.getOrderByOrderNumber(orderNumber)));
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('ORDER_LIST')")
     @Operation(summary = "Listar órdenes paginadas", description = "Consulta todas las órdenes con filtro opcional por estado")
     public ResponseEntity<ApiResponse<PagedResponse<OrderResponseDto>>> getAllOrders(
             @RequestParam(required = false) OrderStatus status,
@@ -93,7 +93,7 @@ public class OrderController {
     }
 
     @GetMapping("/customer/{customerId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CUSTOMER')")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
     @Operation(summary = "Listar órdenes de un cliente", description = "Historial de pedidos efectuados por un cliente específico")
     public ResponseEntity<ApiResponse<PagedResponse<OrderResponseDto>>> getOrdersByCustomer(
             @PathVariable Long customerId,
@@ -103,7 +103,7 @@ public class OrderController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('ORDER_STATUS_UPDATE')")
     @Operation(summary = "Actualizar estado de orden", description = "Modifica el ciclo de vida del pedido (EN_PREPARACION, LISTO, ENTREGADO, etc.)")
     public ResponseEntity<ApiResponse<OrderResponseDto>> updateOrderStatus(
             @PathVariable Long id,
@@ -115,7 +115,7 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
+    @PreAuthorize("hasAuthority('ORDER_CANCEL')")
     @Operation(summary = "Cancelar orden", description = "Cancela una orden activa y devuelve automáticamente el stock reservado al inventario")
     public ResponseEntity<ApiResponse<OrderResponseDto>> cancelOrder(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok("Orden cancelada exitosamente", orderService.cancelOrder(id)));

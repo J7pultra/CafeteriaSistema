@@ -3,7 +3,8 @@ package com.sistemacafe.exception;
 import lombok.Getter;
 
 /**
- * Se lanza cuando se intenta aplicar una transición de estado no permitida en el ciclo de vida de una orden.
+ * Se lanza cuando se intenta aplicar una transición de estado no permitida en
+ * el ciclo de vida de una orden.
  */
 @Getter
 public class InvalidOrderTransitionException extends BusinessRuleException {
@@ -14,4 +15,3 @@ public class InvalidOrderTransitionException extends BusinessRuleException {
         super(message);
     }
 }
-

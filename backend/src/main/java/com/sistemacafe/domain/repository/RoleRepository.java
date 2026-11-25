@@ -9,6 +9,16 @@ import java.util.Optional;
 
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
-    Optional<Role> findByName(RoleType name);
-    boolean existsByName(RoleType name);
+
+    Optional<Role> findByName(String name);
+
+    boolean existsByName(String name);
+
+    default Optional<Role> findByName(RoleType roleType) {
+        return roleType != null ? findByName(roleType.name()) : Optional.empty();
+    }
+
+    default boolean existsByName(RoleType roleType) {
+        return roleType != null && existsByName(roleType.name());
+    }
 }

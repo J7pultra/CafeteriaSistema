@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `25.0%` (`2 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 2 completado — esperando confirmación para iniciar Bloque 3 (Desacoplamiento de Roles Quemados / PBAC para +40 Roles)
-- **Estado:** Bloque 2 finalizado y verificado
+- **Avance total:** `37.5%` (`3 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 3 completado — esperando confirmación para iniciar Bloque 4 (Arquitectura de Auditoría `AuditLog`, MDC y AOP)
+- **Estado:** Bloque 3 finalizado y verificado
 
 ---
 
@@ -53,15 +53,17 @@
 ---
 
 ### Bloque 3 (`@BackendDev`): Desacoplamiento de Roles Quemados (PBAC para +40 Roles)
-- [ ] Crear entidad `Permission` (`permissions`) y relación `@ManyToMany` `roles_permissions` en `Role`
-- [ ] Definir permisos granulares del dominio (`PRODUCT_*`, `STOCK_ADJUST`, `ORDER_*`, `CUSTOMER_*`, `STAFF_BARISTA_MANAGE`, `USER_MANAGE`, `DASHBOARD_VIEW`, `AUDIT_*`, `ORG_STRUCTURE_*`)
-- [ ] Sembrar permisos base e idempotentes por rol en `DataInitializer`
-- [ ] Exponer permisos efectivos en `UserPrincipal.getAuthorities()`
-- [ ] Reemplazar todos los `hasRole(...)` / `hasAnyRole(...)` quemados en controladores por evaluación por permiso
-- [ ] Agregar pruebas de autorización PBAC y ejecutar `mvn test`
+- [x] Crear entidad `Permission` (`permissions`) y relación `@ManyToMany` `roles_permissions` en `Role`
+- [x] Definir permisos granulares del dominio (`PRODUCT_*`, `STOCK_ADJUST`, `ORDER_*`, `CUSTOMER_*`, `STAFF_BARISTA_MANAGE`, `USER_MANAGE`, `DASHBOARD_VIEW`, `AUDIT_*`, `ORG_STRUCTURE_*`)
+- [x] Sembrar permisos base e idempotentes por rol en `DataInitializer`
+- [x] Exponer permisos efectivos en `UserPrincipal.getAuthorities()`
+- [x] Reemplazar todos los `hasRole(...)` / `hasAnyRole(...)` quemados en controladores por evaluación por permiso
+- [x] Agregar pruebas de autorización PBAC y ejecutar `mvn test`
 
 #### Bitácora Bloque 3
-- *Pendiente de ejecución.*
+- **Archivos creados:** `Permission.java`, `PermissionRepository.java`, `PermissionConstants.java`, `PermissionBasedAccessControlTest.java`.
+- **Archivos modificados:** `Role.java` (columna `name` extensible a `String` y `@ManyToMany` `roles_permissions`), `RoleRepository.java`, `UserRepository.java`, `DataInitializer.java` (siembra idempotente de 23 permisos y asignación a roles base), `UserPrincipal.java`, `CustomUserDetailsService.java`, `JwtService.java`, `AuthResponseDto.java`, `AuthServiceImpl.java`, `UserManagementServiceImpl.java`, `ProductController.java`, `CustomerController.java`, `OrderController.java`, `DashboardController.java`, `UserController.java`, `SecurityRbacIntegrationTest.java`.
+- **Resultado de pruebas:** `mvn test` ejecutado con `60` pruebas ejecutadas, `0` fallos, `0` errores, `0` omitidas (`BUILD SUCCESS`).
 
 ---
 

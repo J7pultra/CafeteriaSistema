@@ -12,14 +12,25 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+
     Optional<User> findByUsername(String username);
+
     Optional<User> findByEmail(String email);
+
     boolean existsByUsername(String username);
+
     boolean existsByEmail(String email);
 
-    @Query("SELECT u FROM User u LEFT JOIN FETCH u.roles WHERE u.username = :username")
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.roles r LEFT JOIN FETCH r.permissions WHERE u.username = :username")
     Optional<User> findByUsernameWithRoles(@Param("username") String username);
 
-    @Query("SELECT DISTINCT u FROM User u JOIN FETCH u.roles r WHERE r.name = :roleName ORDER BY u.id DESC")
-    List<User> findByRoleName(@Param("roleName") RoleType roleName);
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.roles r LEFT JOIN FETCH r.permissions WHERE u.email = :email")
+    Optional<User> findByEmailWithRoles(@Param("email") String email);
+
+    @Query("SELECT DISTINCT u FROM User u JOIN FETCH u.roles r LEFT JOIN FETCH r.permissions WHERE r.name = :roleName ORDER BY u.id DESC")
+    List<User> findByRoleName(@Param("roleName") String roleName);
+
+    default List<User> findByRoleName(RoleType roleType) {
+        return roleType != null ? findByRoleName(roleType.name()) : List.of();
+    }
 }
