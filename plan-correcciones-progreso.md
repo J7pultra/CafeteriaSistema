@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `87.5%` (`7 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 7 completado — esperando confirmación para iniciar Bloque 8 (`@DevOps` + Verificación Integral: Pruebas y Despliegue Docker)
-- **Estado:** Bloque 7 finalizado y verificado
+- **Avance total:** `100.0%` (`8 / 8` bloques completados)
+- **Bloque actual en curso:** Ninguno — **Plazo 1 completado al 100%**
+- **Estado:** Todos los bloques (1 al 8) finalizados, probados y verificados en Docker Compose + navegador en vivo
 
 ---
 
@@ -121,11 +121,21 @@
 ---
 
 ### Bloque 8 (`@DevOps` + Verificación Integral): Pruebas y Despliegue Docker
-- [ ] Ejecutar suites completas (`mvn test`, `npm test`, `npm run build`, `pytest`)
-- [ ] Levantar entorno completo con `docker compose up --build -d` y validar salud de contenedores
-- [ ] Validar en vivo en navegador: login, PBAC, órdenes, `GET /api/v1/audit-logs`, IA por rol y cards
-- [ ] Cerrar progreso al 100%, completar `guia-sustentacion-local.md` y hacer commit final
+- [x] Ejecutar suites completas (`mvn test`, `npm test`, `npm run build`, `pytest`)
+- [x] Levantar entorno completo con `docker compose up --build -d` y validar salud de contenedores
+- [x] Validar en vivo en navegador: login, PBAC, órdenes, `GET /api/v1/audit-logs`, IA por rol y cards
+- [x] Cerrar progreso al 100%, completar `guia-sustentacion-local.md` y hacer commit final
 
 #### Bitácora Bloque 8
-- *Pendiente de ejecución.*
+- **Archivos modificados:** `plan-correcciones-progreso.md` (cierre al 100% de Plazo 1).
+- **Suites automatizadas:**
+  - `mvn -f backend/pom.xml test`: `66` pruebas ejecutadas, `0` fallos (`BUILD SUCCESS`).
+  - `mvn -f servidor_service_mcp/pom.xml test`: `3` pruebas ejecutadas, `0` fallos (`BUILD SUCCESS`).
+  - `npm --prefix frontend test`: `7` suites, `24` pruebas aprobadas (`0` fallos).
+  - `npm --prefix frontend run build`: `tsc -b && vite build` exitoso (`2222` módulos, `713ms`).
+  - `pytest cliente_service_mcp/tests`: `46` pruebas aprobadas (`0` fallos).
+- **Despliegue Docker Compose y Validación en Vivo (`http://localhost:3000` vía Playwright MCP):**
+  - Los 6 contenedores (`coffee-postgres`, `coffee-redis`, `coffee-backend`, `coffee-mcp-server`, `coffee-mcp-client`, `coffee-frontend`) levantados con `docker compose up --build -d` en estado `healthy`.
+  - Validado como `admin`: login (`POST /api/v1/auth/login` `[200]`), métricas del Dashboard, `/catalog` con SKUs visibles, `/orders`, `/chat` (`consultar_estructura_organizacional` mostrando organigrama completo y `consultar_info_negocio` mostrando sucursales y horarios) y `/audit-logs` (`GET /api/v1/audit-logs` `[200]` mostrando `AI_TOOL_EXECUTION`, `LOGIN_SUCCESS` y `ACCESS_DENIED` con `traceId` correlacionado `2681255cee03492a`).
+  - Validado como cliente (`qa_cliente_b8`, `ROLE_CUSTOMER`): registro exitoso, ocultamiento de rutas administrativas, bloqueo PBAC en `/audit-logs` (*"Acceso Restringido... (AUDIT_READ)"*), 6 cards en `/store` con altura uniforme (`458px`), botones dentro de límites (`insideCard: true`), imágenes cargadas (`naturalWidth: 600`), cero códigos `SKU:` visibles, y `/chat` filtrando estrictamente la estructura organizacional sin exponer nombres ni cuentas internas.
 
