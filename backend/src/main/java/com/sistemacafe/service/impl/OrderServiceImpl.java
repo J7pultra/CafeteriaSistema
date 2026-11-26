@@ -11,6 +11,7 @@ import com.sistemacafe.domain.model.Product;
 import com.sistemacafe.domain.repository.CustomerRepository;
 import com.sistemacafe.domain.repository.OrderRepository;
 import com.sistemacafe.domain.repository.ProductRepository;
+import com.sistemacafe.domain.repository.UserRepository;
 import com.sistemacafe.dto.GuestCheckoutRequestDto;
 import com.sistemacafe.dto.OrderCreateRequestDto;
 import com.sistemacafe.dto.OrderItemRequestDto;
@@ -19,9 +20,13 @@ import com.sistemacafe.exception.BusinessRuleException;
 import com.sistemacafe.exception.InsufficientStockException;
 import com.sistemacafe.exception.InvalidOrderTransitionException;
 import com.sistemacafe.exception.ResourceNotFoundException;
+import com.sistemacafe.exception.UnauthorizedOperationException;
 import com.sistemacafe.mapper.OrderMapper;
+import com.sistemacafe.security.AuthenticatedAccessHelper;
+import com.sistemacafe.security.PermissionConstants;
 import com.sistemacafe.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
@@ -47,6 +52,12 @@ public class OrderServiceImpl implements OrderService {
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
     private final OrderMapper orderMapper;
+    private UserRepository userRepository;
+
+    @Autowired(required = false)
+    public void setUserRepository(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     @Override
     @Transactional
@@ -85,15 +96,18 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public OrderResponseDto getOrderById(Long id) {
-        return orderMapper.toResponseDto(findOrderOrThrow(id));
+        Order order = findOrderOrThrow(id);
+        verifyOrderReadAccess(order.getCustomer());
+        return orderMapper.toResponseDto(order);
     }
 
     @Override
     @Transactional(readOnly = true)
     public OrderResponseDto getOrderByOrderNumber(String orderNumber) {
-        return orderRepository.findByOrderNumber(orderNumber)
-                .map(orderMapper::toResponseDto)
+        Order order = orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Orden", "orderNumber", orderNumber));
+        verifyOrderReadAccess(order.getCustomer());
+        return orderMapper.toResponseDto(order);
     }
 
     @Override
@@ -107,11 +121,37 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<OrderResponseDto> getOrdersByCustomer(Long customerId, Pageable pageable) {
-        if (!customerRepository.existsById(customerId)) {
-            throw new ResourceNotFoundException("Cliente", "id", customerId);
+    public Page<OrderResponseDto> getCurrentCustomerOrders(Pageable pageable) {
+        AuthenticatedAccessHelper.CallerIdentity caller = AuthenticatedAccessHelper
+                .resolveCaller(userRepository, PermissionConstants.ORDER_LIST)
+                .orElseThrow(() -> new UnauthorizedOperationException("Se requiere una sesión autenticada válida."));
+
+        if (caller.email() == null || caller.email().isBlank()) {
+            return Page.empty(pageable);
         }
+
+        return customerRepository.findByEmail(caller.email().toLowerCase().trim())
+                .map(c -> orderRepository.findByCustomerId(c.getId(), pageable).map(orderMapper::toResponseDto))
+                .orElseGet(() -> Page.empty(pageable));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrderResponseDto> getOrdersByCustomer(Long customerId, Pageable pageable) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente", "id", customerId));
+        verifyOrderReadAccess(customer);
         return orderRepository.findByCustomerId(customerId, pageable).map(orderMapper::toResponseDto);
+    }
+
+    private void verifyOrderReadAccess(Customer customer) {
+        String ownerEmail = customer != null ? customer.getEmail() : null;
+        AuthenticatedAccessHelper.verifyOwnershipOrStaff(
+                ownerEmail,
+                PermissionConstants.ORDER_LIST,
+                userRepository,
+                "No posee permisos para consultar pedidos de otro cliente."
+        );
     }
 
     @Override

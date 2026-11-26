@@ -54,6 +54,14 @@ public interface OrderService {
     Page<OrderResponseDto> getAllOrders(OrderStatus status, Pageable pageable);
 
     /**
+     * Lista de forma paginada las órdenes pertenecientes al cliente autenticado actual.
+     *
+     * @param pageable configuración de paginación
+     * @return página de órdenes del cliente autenticado
+     */
+    Page<OrderResponseDto> getCurrentCustomerOrders(Pageable pageable);
+
+    /**
      * Lista de forma paginada las órdenes pertenecientes a un cliente específico.
      *
      * @param customerId identificador del cliente

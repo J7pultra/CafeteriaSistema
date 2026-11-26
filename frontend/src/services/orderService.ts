@@ -35,6 +35,18 @@ export const orderService = {
     return normalizeOrder(unwrapApiResponse(response.data))
   },
 
+  async getMyOrders(page = 0, size = 20): Promise<PagedResponse<Order>> {
+    const response = await api.get<ApiResponse<PagedResponse<Order>> | PagedResponse<Order>>(
+      '/orders/my-orders',
+      { params: { page, size } }
+    )
+    const paged = unwrapPagedResponse(response.data)
+    return {
+      ...paged,
+      content: paged.content.map(normalizeOrder),
+    }
+  },
+
   async getOrdersByCustomer(customerId: number, page = 0, size = 20): Promise<PagedResponse<Order>> {
     const response = await api.get<ApiResponse<PagedResponse<Order>> | PagedResponse<Order>>(
       `/orders/customer/${customerId}`,

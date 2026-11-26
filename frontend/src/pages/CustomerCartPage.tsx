@@ -52,27 +52,27 @@ export const CustomerCartPage: React.FC = () => {
     notes: '',
   })
 
-  // Cargar datos del cliente si está autenticado
+  // Cargar datos del cliente si está autenticado usando su perfil propio (/customers/me)
   useEffect(() => {
     const fetchCustomer = async () => {
-      if (!user?.email) return
+      if (!user) return
       setLoadingCustomer(true)
       try {
-        const cust = await customerService.getCustomerByEmail(user.email).catch(() => null)
+        const cust = await customerService.getMyProfile().catch(() => null)
         if (cust) {
           setCustomer(cust)
           setBillingInfo({
             fullName: `${cust.firstName} ${cust.lastName}`.trim(),
-            email: cust.email || user.email,
+            email: cust.email || user.email || '',
             phone: cust.phone || '+593 99 876 5432',
-            address: 'Av. de las Palmeras 123',
+            address: cust.address || 'Av. de las Palmeras 123',
             notes: '',
           })
         } else {
           setBillingInfo((prev) => ({
             ...prev,
-            fullName: user.username || 'Cliente Carlos',
-            email: user.email,
+            fullName: user.username || 'Cliente',
+            email: user.email || '',
           }))
         }
       } catch {

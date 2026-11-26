@@ -62,10 +62,21 @@ export const CustomerStorePage: React.FC = () => {
   useEffect(() => {
     if (lastAddedAt > 0) {
       setCartBumpActive(true)
-      if (lastAddedProductId) {
-        setJustAddedMap((prev) => ({ ...prev, [lastAddedProductId]: lastAddedAt }))
+      const addedId = lastAddedProductId
+      if (addedId) {
+        setJustAddedMap((prev) => ({ ...prev, [addedId]: lastAddedAt }))
       }
-      const timer = window.setTimeout(() => setCartBumpActive(false), 620)
+      const timer = window.setTimeout(() => {
+        setCartBumpActive(false)
+        if (addedId) {
+          setJustAddedMap((prev) => {
+            if (prev[addedId] !== lastAddedAt) return prev
+            const next = { ...prev }
+            delete next[addedId]
+            return next
+          })
+        }
+      }, 720)
       return () => window.clearTimeout(timer)
     }
   }, [lastAddedAt, lastAddedProductId])
@@ -84,8 +95,8 @@ export const CustomerStorePage: React.FC = () => {
         }))
         setProducts(prodRes?.content?.filter((p) => p.active) ?? [])
 
-        if (user?.email) {
-          const custRes = await customerService.getCustomerByEmail(user.email).catch(() => null)
+        if (user) {
+          const custRes = await customerService.getMyProfile().catch(() => null)
           setCustomer(custRes)
         } else {
           setCustomer(null)
@@ -296,21 +307,22 @@ export const CustomerStorePage: React.FC = () => {
             const inCart = cart.find((item) => item.product.id === p.id)
             const isOutOfStock = p.stockQuantity <= 0
             const flashKey = justAddedMap[p.id]
-            const isRecentlyAdded = Boolean(flashKey && Date.now() - flashKey < 900)
+            const isRecentlyAdded = Boolean(flashKey)
             const staggerClass = `stagger-${Math.min(idx + 1, 12)}`
             const thumb = p.imageUrl || DEFAULT_COFFEE_THUMB
 
             return (
-              <div
-                key={p.id}
-                id={`product-card-${p.id}`}
-                data-sommelier-id={`product-card-${p.id}`}
-                className={`card animate-stagger ${staggerClass} product-card-interactive ${isRecentlyAdded ? 'card-added-flash' : ''}`}
-                style={{
-                  border: inCart ? '1px solid var(--accent-gold)' : '1px solid var(--border-color)',
-                  backgroundColor: 'var(--bg-card)',
-                }}
-              >
+              <div key={p.id} className={`animate-stagger ${staggerClass}`} style={{ height: '100%' }}>
+                <div
+                  id={`product-card-${p.id}`}
+                  data-sommelier-id={`product-card-${p.id}`}
+                  className={`card product-card-interactive ${isRecentlyAdded ? 'card-added-flash' : ''}`}
+                  style={{
+                    opacity: 1,
+                    border: inCart ? '1px solid var(--accent-gold)' : '1px solid var(--border-color)',
+                    backgroundColor: 'var(--bg-card)',
+                  }}
+                >
                 {flashKey && (
                   <span key={flashKey} className="floating-plus-one">
                     +1 Al carrito
@@ -459,6 +471,7 @@ export const CustomerStorePage: React.FC = () => {
                       {isOutOfStock ? 'Sin Stock' : 'Agregar'}
                     </button>
                   )}
+                </div>
                 </div>
               </div>
             )

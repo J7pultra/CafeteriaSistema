@@ -171,6 +171,7 @@ export interface Customer {
   lastName: string
   email: string
   phone?: string
+  address?: string
   tier: CustomerTier
   loyaltyPoints: number
   active: boolean

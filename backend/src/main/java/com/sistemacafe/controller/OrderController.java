@@ -68,6 +68,15 @@ public class OrderController {
         return ResponseEntity.created(location).body(ApiResponse.created("Orden creada exitosamente", created));
     }
 
+    @GetMapping("/my-orders")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
+    @Operation(summary = "Listar mis órdenes propias", description = "Retorna el historial de pedidos del usuario autenticado sin exponer IDs ni correos en la URL")
+    public ResponseEntity<ApiResponse<PagedResponse<OrderResponseDto>>> getMyOrders(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<OrderResponseDto> page = orderService.getCurrentCustomerOrders(pageable);
+        return ResponseEntity.ok(ApiResponse.fromPage("Historial de pedidos obtenido", page));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('ORDER_READ')")
     @Operation(summary = "Obtener orden por ID", description = "Recupera la orden y el desglose de todos sus items")

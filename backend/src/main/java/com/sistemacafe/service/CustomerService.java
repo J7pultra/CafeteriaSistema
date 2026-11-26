@@ -30,6 +30,13 @@ public interface CustomerService {
     CustomerResponseDto updateCustomer(Long id, CustomerRequestDto requestDto);
 
     /**
+     * Obtiene o inicializa de forma segura la ficha del cliente autenticado actual (sin exponer PII en URL).
+     *
+     * @return perfil de cliente autenticado
+     */
+    CustomerResponseDto getCurrentCustomerProfile();
+
+    /**
      * Consulta un cliente por su identificador único.
      *
      * @param id identificador del cliente

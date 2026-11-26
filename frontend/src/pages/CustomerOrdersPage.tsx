@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import orderService from '../services/orderService'
-import customerService from '../services/customerService'
 import { OrderStatusBadge } from '../components/common/Badge'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
@@ -32,19 +31,13 @@ export const CustomerOrdersPage: React.FC = () => {
     const fetchOrders = async () => {
       setLoading(true)
       try {
-        if (!user?.email) {
-          setOrders([])
-          setLoading(false)
-          return
-        }
-        const custRes = await customerService.getCustomerByEmail(user.email).catch(() => null)
-        if (!custRes) {
+        if (!user) {
           setOrders([])
           setLoading(false)
           return
         }
 
-        const ordersRes = await orderService.getOrdersByCustomer(custRes.id, 0, 50).catch(() => ({
+        const ordersRes = await orderService.getMyOrders(0, 50).catch(() => ({
           content: [] as Order[],
         }))
         setOrders(ordersRes?.content ?? [])

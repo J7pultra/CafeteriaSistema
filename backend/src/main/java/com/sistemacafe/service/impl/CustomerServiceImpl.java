@@ -2,15 +2,21 @@ package com.sistemacafe.service.impl;
 
 import com.sistemacafe.audit.Audited;
 import com.sistemacafe.domain.enums.AuditActionType;
+import com.sistemacafe.domain.enums.CustomerTier;
 import com.sistemacafe.domain.model.Customer;
 import com.sistemacafe.domain.repository.CustomerRepository;
+import com.sistemacafe.domain.repository.UserRepository;
 import com.sistemacafe.dto.CustomerRequestDto;
 import com.sistemacafe.dto.CustomerResponseDto;
 import com.sistemacafe.exception.DuplicateResourceException;
 import com.sistemacafe.exception.ResourceNotFoundException;
+import com.sistemacafe.exception.UnauthorizedOperationException;
 import com.sistemacafe.mapper.CustomerMapper;
+import com.sistemacafe.security.AuthenticatedAccessHelper;
+import com.sistemacafe.security.PermissionConstants;
 import com.sistemacafe.service.CustomerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +32,12 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
+    private UserRepository userRepository;
+
+    @Autowired(required = false)
+    public void setUserRepository(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     @Override
     @Transactional
@@ -56,15 +68,55 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @Transactional
+    public CustomerResponseDto getCurrentCustomerProfile() {
+        AuthenticatedAccessHelper.CallerIdentity caller = AuthenticatedAccessHelper
+                .resolveCaller(userRepository, PermissionConstants.CUSTOMER_LIST)
+                .orElseThrow(() -> new UnauthorizedOperationException("Se requiere una sesión autenticada válida."));
+
+        String email = caller.email();
+        if (email == null || email.isBlank()) {
+            throw new UnauthorizedOperationException("La cuenta autenticada no posee un correo electrónico asociado.");
+        }
+
+        String normalizedEmail = normalizeEmail(email);
+        Customer customer = customerRepository.findByEmail(normalizedEmail)
+                .orElseGet(() -> customerRepository.save(Customer.builder()
+                        .firstName(caller.username() != null ? caller.username() : "Cliente")
+                        .lastName("Sistema Café")
+                        .email(normalizedEmail)
+                        .loyaltyPoints(0)
+                        .tier(CustomerTier.BRONZE)
+                        .active(true)
+                        .build()));
+
+        return customerMapper.toResponseDto(customer);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public CustomerResponseDto getCustomerById(Long id) {
-        return customerMapper.toResponseDto(findCustomerOrThrow(id));
+        Customer customer = findCustomerOrThrow(id);
+        AuthenticatedAccessHelper.verifyOwnershipOrStaff(
+                customer.getEmail(),
+                PermissionConstants.CUSTOMER_LIST,
+                userRepository,
+                "No posee permisos para consultar la ficha de otro cliente."
+        );
+        return customerMapper.toResponseDto(customer);
     }
 
     @Override
     @Transactional(readOnly = true)
     public CustomerResponseDto getCustomerByEmail(String email) {
-        return customerRepository.findByEmail(normalizeEmail(email))
+        String normalizedEmail = normalizeEmail(email);
+        AuthenticatedAccessHelper.verifyOwnershipOrStaff(
+                normalizedEmail,
+                PermissionConstants.CUSTOMER_LIST,
+                userRepository,
+                "No posee permisos para consultar la ficha de otro cliente."
+        );
+        return customerRepository.findByEmail(normalizedEmail)
                 .map(customerMapper::toResponseDto)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", "email", email));
     }

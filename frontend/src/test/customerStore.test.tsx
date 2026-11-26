@@ -15,6 +15,7 @@ vi.mock('../services/productService', () => ({
 
 vi.mock('../services/customerService', () => ({
   default: {
+    getMyProfile: vi.fn(),
     getCustomerByEmail: vi.fn(),
   },
 }))
@@ -55,7 +56,7 @@ describe('CustomerStorePage Component', () => {
       number: 0,
     })
 
-    vi.mocked(customerService.getCustomerByEmail).mockResolvedValue({
+    vi.mocked(customerService.getMyProfile).mockResolvedValue({
       id: 1,
       firstName: 'Carlos',
       lastName: 'Mendoza',

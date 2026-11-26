@@ -14,6 +14,11 @@ export const customerService = {
     return unwrapApiResponse(response.data)
   },
 
+  async getMyProfile(): Promise<Customer> {
+    const response = await api.get<ApiResponse<Customer> | Customer>('/customers/me')
+    return unwrapApiResponse(response.data)
+  },
+
   async getCustomerByEmail(email: string): Promise<Customer> {
     const response = await api.get<ApiResponse<Customer> | Customer>(
       `/customers/email/${encodeURIComponent(email)}`

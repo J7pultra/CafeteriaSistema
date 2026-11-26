@@ -214,4 +214,45 @@ class SecurityRbacIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.username").value("nuevo_barista"));
     }
+
+    @Test
+    @DisplayName("GET /api/v1/customers/me sin autenticación debe retornar 401 Unauthorized")
+    void shouldReturn401WhenAccessingCustomerMeWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/v1/customers/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTH_UNAUTHORIZED"));
+    }
+
+    @Test
+    @WithMockUser(username = "cliente_standard", authorities = {"ROLE_CUSTOMER", "CUSTOMER_READ", "ORDER_READ"})
+    @DisplayName("GET /api/v1/customers/me con CUSTOMER_READ debe retornar 200 OK")
+    void shouldAllowCustomerMeForAuthenticatedCustomer() throws Exception {
+        when(customerService.getCurrentCustomerProfile()).thenReturn(
+                com.sistemacafe.dto.CustomerResponseDto.builder()
+                        .id(5L)
+                        .firstName("cliente_standard")
+                        .lastName("Sistema Café")
+                        .email("cliente@sistemacafe.com")
+                        .active(true)
+                        .build()
+        );
+
+        mockMvc.perform(get("/api/v1/customers/me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("cliente@sistemacafe.com"));
+    }
+
+    @Test
+    @WithMockUser(username = "cliente_standard", authorities = {"ROLE_CUSTOMER", "ORDER_READ"})
+    @DisplayName("GET /api/v1/orders/my-orders con ORDER_READ debe retornar 200 OK")
+    void shouldAllowOrderMyOrdersForAuthenticatedCustomer() throws Exception {
+        when(orderService.getCurrentCustomerOrders(any()))
+                .thenReturn(new PageImpl<>(Collections.emptyList(), PageRequest.of(0, 20), 0));
+
+        mockMvc.perform(get("/api/v1/orders/my-orders"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content").isArray());
+    }
 }

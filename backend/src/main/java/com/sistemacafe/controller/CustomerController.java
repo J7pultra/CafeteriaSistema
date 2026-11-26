@@ -55,6 +55,13 @@ public class CustomerController {
         return ResponseEntity.created(location).body(ApiResponse.created("Cliente creado exitosamente", created));
     }
 
+    @GetMapping("/me")
+    @PreAuthorize("hasAuthority('CUSTOMER_READ')")
+    @Operation(summary = "Obtener perfil propio del cliente autenticado", description = "Resuelve de forma segura la ficha de cliente del usuario JWT actual sin exponer correo en la URL")
+    public ResponseEntity<ApiResponse<CustomerResponseDto>> getCurrentCustomerProfile() {
+        return ResponseEntity.ok(ApiResponse.ok("Perfil de cliente obtenido", customerService.getCurrentCustomerProfile()));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('CUSTOMER_READ')")
     @Operation(summary = "Obtener cliente por ID", description = "Retorna el perfil completo del cliente y su saldo de puntos de fidelidad")
