@@ -79,6 +79,7 @@ public class DataInitializer implements CommandLineRunner {
                         PermissionConstants.CUSTOMER_LIST,
                         PermissionConstants.CUSTOMER_CREATE,
                         PermissionConstants.CUSTOMER_UPDATE,
+                        PermissionConstants.AUDIT_WRITE,
                         PermissionConstants.ORG_STRUCTURE_PUBLIC,
                         PermissionConstants.ORG_STRUCTURE_OPERATION
                 ))

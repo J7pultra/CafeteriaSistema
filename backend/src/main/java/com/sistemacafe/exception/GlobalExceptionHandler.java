@@ -1,10 +1,16 @@
 package com.sistemacafe.exception;
 
+import com.sistemacafe.audit.AuditEventCommand;
+import com.sistemacafe.audit.AuditRequestMetadataResolver;
+import com.sistemacafe.domain.enums.AuditActionType;
 import com.sistemacafe.dto.common.ApiResponse;
+import com.sistemacafe.service.AuditLogService;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -31,6 +37,22 @@ import java.util.Map;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private final ObjectProvider<AuditLogService> auditLogServiceProvider;
+    private final ObjectProvider<AuditRequestMetadataResolver> metadataResolverProvider;
+
+    public GlobalExceptionHandler() {
+        this.auditLogServiceProvider = null;
+        this.metadataResolverProvider = null;
+    }
+
+    @Autowired
+    public GlobalExceptionHandler(
+            ObjectProvider<AuditLogService> auditLogServiceProvider,
+            ObjectProvider<AuditRequestMetadataResolver> metadataResolverProvider) {
+        this.auditLogServiceProvider = auditLogServiceProvider;
+        this.metadataResolverProvider = metadataResolverProvider;
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFoundException(
@@ -172,8 +194,45 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(
             AccessDeniedException ex, HttpServletRequest request) {
-        return build(HttpStatus.FORBIDDEN, "ACCESS_DENIED",
-                "Acceso denegado: No posee los permisos necesarios para ejecutar esta acción.", request, null);
+        String traceId = ApiResponse.resolveTraceId();
+        recordAccessDeniedAudit(request, traceId);
+        return buildWithTrace(HttpStatus.FORBIDDEN, "ACCESS_DENIED",
+                "Acceso denegado: No posee los permisos necesarios para ejecutar esta acción.",
+                request, null, traceId);
+    }
+
+    private void recordAccessDeniedAudit(HttpServletRequest request, String traceId) {
+        if (auditLogServiceProvider == null) {
+            return;
+        }
+        try {
+            AuditLogService auditLogService = auditLogServiceProvider.getIfAvailable();
+            if (auditLogService == null) {
+                return;
+            }
+            AuditRequestMetadataResolver resolver = metadataResolverProvider != null
+                    ? metadataResolverProvider.getIfAvailable()
+                    : null;
+            AuditRequestMetadataResolver.RequestMetadata reqMeta = resolver != null
+                    ? resolver.extractFromRequest(request)
+                    : new AuditRequestMetadataResolver.RequestMetadata(
+                            request.getRemoteAddr(), request.getHeader("User-Agent"), request.getMethod(), request.getRequestURI());
+
+            auditLogService.recordEvent(AuditEventCommand.builder()
+                    .actionType(AuditActionType.ACCESS_DENIED)
+                    .entityName("Authorization")
+                    .newState(Map.of("path", request.getRequestURI(), "method", request.getMethod()))
+                    .ipAddress(reqMeta.ipAddress())
+                    .userAgent(reqMeta.userAgent())
+                    .httpMethod(reqMeta.httpMethod())
+                    .endpoint(reqMeta.endpoint())
+                    .httpStatus(HttpStatus.FORBIDDEN.value())
+                    .traceId(traceId)
+                    .details("Acceso denegado por falta de permisos (PBAC)")
+                    .build());
+        } catch (Exception auditEx) {
+            log.warn("No se pudo registrar ACCESS_DENIED en auditoría: {}", auditEx.getMessage());
+        }
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

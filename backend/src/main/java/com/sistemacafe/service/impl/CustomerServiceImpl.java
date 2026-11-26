@@ -1,5 +1,7 @@
 package com.sistemacafe.service.impl;
 
+import com.sistemacafe.audit.Audited;
+import com.sistemacafe.domain.enums.AuditActionType;
 import com.sistemacafe.domain.model.Customer;
 import com.sistemacafe.domain.repository.CustomerRepository;
 import com.sistemacafe.dto.CustomerRequestDto;
@@ -27,6 +29,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.CREATE, entity = "Customer")
     @CacheEvict(value = "dashboard_metrics", allEntries = true)
     public CustomerResponseDto createCustomer(CustomerRequestDto requestDto) {
         String normalizedEmail = normalizeEmail(requestDto.getEmail());
@@ -41,6 +44,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.UPDATE, entity = "Customer")
     @CacheEvict(value = "dashboard_metrics", allEntries = true)
     public CustomerResponseDto updateCustomer(Long id, CustomerRequestDto requestDto) {
         Customer customer = findCustomerOrThrow(id);
@@ -81,6 +85,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.DELETE, entity = "Customer")
     @CacheEvict(value = "dashboard_metrics", allEntries = true)
     public void deactivateCustomer(Long id) {
         Customer customer = findCustomerOrThrow(id);

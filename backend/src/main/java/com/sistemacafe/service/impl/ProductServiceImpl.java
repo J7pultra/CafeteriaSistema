@@ -1,5 +1,7 @@
 package com.sistemacafe.service.impl;
 
+import com.sistemacafe.audit.Audited;
+import com.sistemacafe.domain.enums.AuditActionType;
 import com.sistemacafe.domain.enums.ProductCategory;
 import com.sistemacafe.domain.model.Product;
 import com.sistemacafe.domain.repository.ProductRepository;
@@ -39,6 +41,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.CREATE, entity = "Product")
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),
             @CacheEvict(value = "low_stock_products", allEntries = true),
@@ -53,6 +56,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.UPDATE, entity = "Product")
     @Caching(evict = {
             @CacheEvict(value = "product_detail", key = "'id:' + #id"),
             @CacheEvict(value = "product_detail", key = "#requestDto.sku != null ? 'sku:' + #requestDto.sku.toUpperCase().trim() : ''"),
@@ -104,6 +108,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.STOCK_ADJUST, entity = "Product")
     @Caching(evict = {
             @CacheEvict(value = "product_detail", key = "'id:' + #id"),
             @CacheEvict(value = "products", allEntries = true),
@@ -130,6 +135,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.DELETE, entity = "Product")
     @Caching(evict = {
             @CacheEvict(value = "product_detail", key = "'id:' + #id"),
             @CacheEvict(value = "products", allEntries = true),

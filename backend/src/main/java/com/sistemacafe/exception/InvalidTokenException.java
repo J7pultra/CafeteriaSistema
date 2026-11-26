@@ -3,7 +3,8 @@ package com.sistemacafe.exception;
 import lombok.Getter;
 
 /**
- * Se lanza cuando un token JWT de acceso o refresco es inválido, expirado o manipulado.
+ * Se lanza cuando un token JWT de acceso o refresco es inválido, expirado o
+ * manipulado.
  */
 @Getter
 public class InvalidTokenException extends RuntimeException {
@@ -18,4 +19,3 @@ public class InvalidTokenException extends RuntimeException {
         super(message, cause);
     }
 }
-

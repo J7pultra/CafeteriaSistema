@@ -10,7 +10,8 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 /**
- * Contrato de servicios para la gestión del catálogo de productos y control de inventario.
+ * Contrato de servicios para la gestión del catálogo de productos y control de
+ * inventario.
  */
 public interface ProductService {
 
@@ -25,7 +26,7 @@ public interface ProductService {
     /**
      * Actualiza la información de un producto existente validando unicidad de SKU.
      *
-     * @param id identificador del producto
+     * @param id         identificador del producto
      * @param requestDto nuevos datos del producto
      * @return producto actualizado
      */
@@ -57,27 +58,31 @@ public interface ProductService {
     Page<ProductResponseDto> getAllProducts(ProductCategory category, Pageable pageable);
 
     /**
-     * Busca productos cuyo nombre, descripción o SKU coincidan con la palabra clave.
+     * Busca productos cuyo nombre, descripción o SKU coincidan con la palabra
+     * clave.
      *
-     * @param keyword término de búsqueda
+     * @param keyword  término de búsqueda
      * @param pageable configuración de paginación
      * @return página de productos coincidentes
      */
     Page<ProductResponseDto> searchProducts(String keyword, Pageable pageable);
 
     /**
-     * Ajusta el inventario de un producto sumando o descontando unidades disponibles.
+     * Ajusta el inventario de un producto sumando o descontando unidades
+     * disponibles.
      *
-     * @param id identificador del producto
+     * @param id             identificador del producto
      * @param stockUpdateDto operación (ADD o REDUCE) y cantidad a ajustar
      * @return producto con el stock actualizado
      */
     ProductResponseDto updateStock(Long id, ProductStockUpdateDto stockUpdateDto);
 
     /**
-     * Obtiene los productos activos cuyo stock sea menor o igual al umbral indicado.
+     * Obtiene los productos activos cuyo stock sea menor o igual al umbral
+     * indicado.
      *
-     * @param threshold límite máximo de existencias; si es nulo usa el umbral por defecto
+     * @param threshold límite máximo de existencias; si es nulo usa el umbral por
+     *                  defecto
      * @return listado de productos con bajo inventario
      */
     List<ProductResponseDto> getLowStockProducts(Integer threshold);

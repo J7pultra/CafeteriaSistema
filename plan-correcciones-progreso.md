@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `37.5%` (`3 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 3 completado — esperando confirmación para iniciar Bloque 4 (Arquitectura de Auditoría `AuditLog`, MDC y AOP)
-- **Estado:** Bloque 3 finalizado y verificado
+- **Avance total:** `50.0%` (`4 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 4 completado — esperando confirmación para iniciar Bloque 5 (`@FrontendDev`: Adaptadores `ApiResponse<T>`, Corrección de Cards y Visor de Auditoría)
+- **Estado:** Bloque 4 finalizado y verificado
 
 ---
 
@@ -68,14 +68,16 @@
 ---
 
 ### Bloque 4 (`@BackendDev`): Arquitectura de Auditoría (`AuditLog`, MDC y AOP)
-- [ ] Implementar `CorrelationIdFilter` + SLF4J MDC (`traceId`) conectado a `ApiResponse` y `ErrorResponse`
-- [ ] Crear entidad inmutable `AuditLog` (`audit_logs`), repositorio con `JpaSpecificationExecutor`, `AuditLogService`/`Impl` y sanitizador de secretos
-- [ ] Implementar `@Audited` + aspecto AOP y listeners de seguridad (`AuthenticationSuccessEvent`, `AbstractAuthenticationFailureEvent`, `AccessDeniedHandler`)
-- [ ] Exponer `GET /api/v1/audit-logs` (`AUDIT_READ`) y `POST /api/v1/audit-logs/ai-tool`
-- [ ] Ejecutar `mvn test` en verde
+- [x] Implementar `CorrelationIdFilter` + SLF4J MDC (`traceId`) conectado a `ApiResponse` y `ErrorResponse`
+- [x] Crear entidad inmutable `AuditLog` (`audit_logs`), repositorio con `JpaSpecificationExecutor`, `AuditLogService`/`Impl` y sanitizador de secretos
+- [x] Implementar `@Audited` + aspecto AOP y listeners de seguridad (`AuthenticationSuccessEvent`, `AbstractAuthenticationFailureEvent`, `AccessDeniedHandler`)
+- [x] Exponer `GET /api/v1/audit-logs` (`AUDIT_READ`) y `POST /api/v1/audit-logs/ai-tool`
+- [x] Ejecutar `mvn test` en verde
 
 #### Bitácora Bloque 4
-- *Pendiente de ejecución.*
+- **Archivos creados:** `AuditActionType.java`, `AuditLog.java`, `AuditLogRepository.java`, `AuditLogResponseDto.java`, `AiAuditLogRequestDto.java`, `AuditEventCommand.java`, `AuditSanitizer.java`, `CorrelationIdFilter.java`, `AuditRequestMetadataResolver.java`, `Audited.java`, `AuditStateResolver.java`, `AuditAspect.java`, `SecurityAuditListener.java`, `AuditLogService.java`, `AuditLogServiceImpl.java`, `AuditLogController.java`, `AuditArchitectureTest.java`.
+- **Archivos modificados:** `pom.xml` (`spring-boot-starter-aop`), `SecurityConfig.java` (CORS `X-Correlation-Id`), `DataInitializer.java` (`AUDIT_WRITE` para `ROLE_BARISTA`), `JwtAccessDeniedHandler.java`, `GlobalExceptionHandler.java` (registro de `ACCESS_DENIED`), `ProductServiceImpl.java`, `OrderServiceImpl.java`, `CustomerServiceImpl.java`, `UserManagementServiceImpl.java` (anotación `@Audited`).
+- **Resultado de pruebas:** `mvn test` ejecutado con `66` pruebas ejecutadas, `0` fallos, `0` errores, `0` omitidas (`BUILD SUCCESS`).
 
 ---
 

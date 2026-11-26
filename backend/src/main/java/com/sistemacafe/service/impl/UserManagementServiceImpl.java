@@ -1,5 +1,7 @@
 package com.sistemacafe.service.impl;
 
+import com.sistemacafe.audit.Audited;
+import com.sistemacafe.domain.enums.AuditActionType;
 import com.sistemacafe.domain.enums.RoleType;
 import com.sistemacafe.domain.model.Role;
 import com.sistemacafe.domain.model.User;
@@ -41,6 +43,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.CREATE, entity = "User")
     public StaffUserResponseDto createBarista(BaristaCreateRequestDto dto) {
         String username = dto.getUsername().trim();
         String email = dto.getEmail().toLowerCase().trim();
@@ -62,6 +65,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.STATUS_CHANGE, entity = "User")
     public StaffUserResponseDto updateUserStatus(Long id, boolean enabled) {
         User user = findUserOrThrow(id);
         validateStatusTransition(user, enabled);

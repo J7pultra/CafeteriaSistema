@@ -1,5 +1,7 @@
 package com.sistemacafe.service.impl;
 
+import com.sistemacafe.audit.Audited;
+import com.sistemacafe.domain.enums.AuditActionType;
 import com.sistemacafe.domain.enums.CustomerTier;
 import com.sistemacafe.domain.enums.OrderStatus;
 import com.sistemacafe.domain.model.Customer;
@@ -48,6 +50,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.CREATE, entity = "Order")
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),
             @CacheEvict(value = "product_detail", allEntries = true),
@@ -60,6 +63,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.CREATE, entity = "Order")
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),
             @CacheEvict(value = "product_detail", allEntries = true),
@@ -112,6 +116,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.STATUS_CHANGE, entity = "Order")
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),
             @CacheEvict(value = "product_detail", allEntries = true),
@@ -144,6 +149,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Audited(action = AuditActionType.STATUS_CHANGE, entity = "Order")
     @Caching(evict = {
             @CacheEvict(value = "products", allEntries = true),
             @CacheEvict(value = "product_detail", allEntries = true),
