@@ -1,50 +1,70 @@
-import api from './api'
-import type { Order, OrderCreateRequest, GuestCheckoutRequest, OrderStatus } from '../types'
-import type { PageResponse } from './productService'
+import api, { unwrapApiResponse, unwrapPagedResponse } from './api'
+import type {
+  ApiResponse,
+  GuestCheckoutRequest,
+  Order,
+  OrderCreateRequest,
+  OrderStatus,
+  PagedResponse,
+} from '../types'
+
+const normalizeOrder = (order: Order): Order => ({
+  ...order,
+  total: Number(order.total ?? order.totalAmount ?? 0),
+})
 
 export const orderService = {
-  async getOrders(page = 0, size = 20): Promise<PageResponse<Order>> {
-    const response = await api.get<PageResponse<Order>>('/orders', {
+  async getOrders(page = 0, size = 20): Promise<PagedResponse<Order>> {
+    const response = await api.get<ApiResponse<PagedResponse<Order>> | PagedResponse<Order>>('/orders', {
       params: { page, size },
     })
-    return response.data
+    const paged = unwrapPagedResponse(response.data)
+    return {
+      ...paged,
+      content: paged.content.map(normalizeOrder),
+    }
   },
 
   async getOrderById(id: number): Promise<Order> {
-    const response = await api.get<Order>(`/orders/${id}`)
-    return response.data
+    const response = await api.get<ApiResponse<Order> | Order>(`/orders/${id}`)
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 
   async getOrderByNumber(orderNumber: string): Promise<Order> {
-    const response = await api.get<Order>(`/orders/number/${orderNumber}`)
-    return response.data
+    const response = await api.get<ApiResponse<Order> | Order>(`/orders/number/${orderNumber}`)
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 
-  async getOrdersByCustomer(customerId: number, page = 0, size = 20): Promise<PageResponse<Order>> {
-    const response = await api.get<PageResponse<Order>>(`/orders/customer/${customerId}`, {
-      params: { page, size },
-    })
-    return response.data
+  async getOrdersByCustomer(customerId: number, page = 0, size = 20): Promise<PagedResponse<Order>> {
+    const response = await api.get<ApiResponse<PagedResponse<Order>> | PagedResponse<Order>>(
+      `/orders/customer/${customerId}`,
+      { params: { page, size } }
+    )
+    const paged = unwrapPagedResponse(response.data)
+    return {
+      ...paged,
+      content: paged.content.map(normalizeOrder),
+    }
   },
 
   async createOrder(orderRequest: OrderCreateRequest): Promise<Order> {
-    const response = await api.post<Order>('/orders', orderRequest)
-    return response.data
+    const response = await api.post<ApiResponse<Order> | Order>('/orders', orderRequest)
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 
   async guestCheckout(request: GuestCheckoutRequest): Promise<Order> {
-    const response = await api.post<Order>('/orders/checkout', request)
-    return response.data
+    const response = await api.post<ApiResponse<Order> | Order>('/orders/checkout', request)
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 
   async updateOrderStatus(id: number, status: OrderStatus): Promise<Order> {
-    const response = await api.patch<Order>(`/orders/${id}/status`, { status })
-    return response.data
+    const response = await api.patch<ApiResponse<Order> | Order>(`/orders/${id}/status`, { status })
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 
   async cancelOrder(id: number): Promise<Order> {
-    const response = await api.delete<Order>(`/orders/${id}`)
-    return response.data
+    const response = await api.post<ApiResponse<Order> | Order>(`/orders/${id}/cancel`)
+    return normalizeOrder(unwrapApiResponse(response.data))
   },
 }
 

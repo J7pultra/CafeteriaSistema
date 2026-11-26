@@ -57,6 +57,7 @@ describe('CatalogPage Component', () => {
 
     vi.mocked(productService.getProducts).mockResolvedValue({
       content: mockProducts,
+      page: 0,
       totalElements: 2,
       totalPages: 1,
       size: 20,

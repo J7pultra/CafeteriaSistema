@@ -14,6 +14,7 @@ import customerService from '../services/customerService'
 import { CategoryBadge, TierBadge } from '../components/common/Badge'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
+import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../utils/imageFallback'
 import type {
   Product,
   Customer,
@@ -271,14 +272,7 @@ export const CustomerStorePage: React.FC = () => {
       </div>
 
       {/* Products Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-          gap: '24px',
-          marginBottom: '40px',
-        }}
-      >
+      <div className="products-store-grid">
         {filteredProducts.length === 0 ? (
           <div
             className="card"
@@ -304,9 +298,7 @@ export const CustomerStorePage: React.FC = () => {
             const flashKey = justAddedMap[p.id]
             const isRecentlyAdded = Boolean(flashKey && Date.now() - flashKey < 900)
             const staggerClass = `stagger-${Math.min(idx + 1, 12)}`
-            const thumb =
-              p.imageUrl ||
-              'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&auto=format&fit=crop&q=80'
+            const thumb = p.imageUrl || DEFAULT_COFFEE_THUMB
 
             return (
               <div
@@ -315,9 +307,6 @@ export const CustomerStorePage: React.FC = () => {
                 data-sommelier-id={`product-card-${p.id}`}
                 className={`card animate-stagger ${staggerClass} product-card-interactive ${isRecentlyAdded ? 'card-added-flash' : ''}`}
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
                   border: inCart ? '1px solid var(--accent-gold)' : '1px solid var(--border-color)',
                   backgroundColor: 'var(--bg-card)',
                 }}
@@ -328,20 +317,11 @@ export const CustomerStorePage: React.FC = () => {
                   </span>
                 )}
                 <div>
-                  <div
-                    style={{
-                      width: '100%',
-                      height: '170px',
-                      borderRadius: 'var(--radius-sm)',
-                      overflow: 'hidden',
-                      marginBottom: '14px',
-                      backgroundColor: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
+                  <div className="product-card-media">
                     <img
                       src={thumb}
                       alt={p.name}
+                      onError={handleProductImageError}
                       className="product-thumb-img"
                       style={{
                         width: '100%',
@@ -357,6 +337,7 @@ export const CustomerStorePage: React.FC = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      gap: '8px',
                       marginBottom: '12px',
                     }}
                   >
@@ -373,34 +354,27 @@ export const CustomerStorePage: React.FC = () => {
                   </div>
 
                   <h3
+                    className="line-clamp-2"
                     style={{
                       fontFamily: 'var(--font-serif)',
-                      fontSize: '1.25rem',
+                      fontSize: '1.2rem',
                       fontWeight: 600,
                       color: 'var(--text-primary)',
-                      marginBottom: '4px',
+                      marginBottom: '8px',
+                      minHeight: '3.1rem',
                     }}
                   >
                     {p.name}
                   </h3>
-                  <div
-                    style={{
-                      fontSize: '0.78rem',
-                      color: 'var(--accent-gold)',
-                      fontWeight: 500,
-                      marginBottom: '10px',
-                    }}
-                  >
-                    SKU: {p.sku}
-                  </div>
 
                   <p
+                    className="line-clamp-2"
                     style={{
                       fontSize: '0.84rem',
                       color: 'var(--text-secondary)',
                       lineHeight: '1.45',
-                      marginBottom: '14px',
-                      minHeight: '38px',
+                      marginBottom: '16px',
+                      minHeight: '2.45rem',
                     }}
                   >
                     {p.description || 'Producto preparado con ingredientes selectos de la más alta calidad.'}
@@ -411,7 +385,7 @@ export const CustomerStorePage: React.FC = () => {
                   style={{
                     borderTop: '1px solid var(--border-color)',
                     paddingTop: '14px',
-                    marginTop: '10px',
+                    marginTop: 'auto',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',

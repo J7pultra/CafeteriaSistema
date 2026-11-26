@@ -1,9 +1,44 @@
+// Standard API Envelope Types
+export interface ApiResponse<T> {
+  success: boolean
+  status: number
+  message: string
+  data: T
+  meta?: Record<string, unknown>
+  traceId: string
+  timestamp: string
+}
+
+export interface PagedResponse<T> {
+  content: T[]
+  page: number
+  number?: number
+  size: number
+  totalElements: number
+  totalPages: number
+  first?: boolean
+  last?: boolean
+}
+
+export interface ApiErrorResponse {
+  success: false
+  status: number
+  error: string
+  errorCode?: string
+  message: string
+  path?: string
+  details?: Record<string, string>
+  traceId?: string
+  timestamp: string
+}
+
 // Auth Types
 export interface User {
   id: number
   username: string
   email: string
   roles: string[]
+  permissions?: string[]
 }
 
 export interface LoginRequest {
@@ -22,8 +57,43 @@ export interface AuthResponse {
   accessToken: string
   refreshToken: string
   tokenType: string
+  expiresInMs?: number
   username: string
+  email?: string
   roles: string[]
+  permissions?: string[]
+}
+
+// Audit Types
+export type AuditActionType =
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'STATUS_CHANGE'
+  | 'STOCK_ADJUST'
+  | 'LOGIN_SUCCESS'
+  | 'LOGIN_FAILURE'
+  | 'ACCESS_DENIED'
+  | 'AI_TOOL_EXECUTION'
+
+export interface AuditLogEntry {
+  id: number
+  timestamp: string
+  actorUsername: string
+  actorRole?: string
+  actionType: AuditActionType
+  entityName: string
+  entityId?: string
+  previousStateJson?: string
+  newStateJson?: string
+  ipAddress?: string
+  userAgent?: string
+  httpMethod?: string
+  endpoint?: string
+  httpStatus?: number
+  traceId: string
+  riskScore?: number
+  details?: string
 }
 
 // Product Types - Cafeteria Domain

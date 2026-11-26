@@ -48,6 +48,7 @@ describe('CustomerStorePage Component', () => {
           active: true,
         },
       ],
+      page: 0,
       totalElements: 1,
       totalPages: 1,
       size: 20,
@@ -82,6 +83,12 @@ describe('CustomerStorePage Component', () => {
       expect(screen.getByText('$3.80')).toBeInTheDocument()
       expect(screen.getByText(/340 pts/i)).toBeInTheDocument()
     })
+
+    // No debe exponer SKU técnico interno al cliente final y debe aplicar fallback si la imagen falla
+    expect(screen.queryByText(/SKU:/i)).not.toBeInTheDocument()
+    const img = screen.getByAltText('Cappuccino Vainilla') as HTMLImageElement
+    fireEvent.error(img)
+    expect(img.src).toContain('data:image/svg+xml')
   })
 
   it('adds item to cart and updates cart button count', async () => {

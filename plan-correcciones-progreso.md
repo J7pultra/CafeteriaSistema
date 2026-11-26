@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `50.0%` (`4 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 4 completado — esperando confirmación para iniciar Bloque 5 (`@FrontendDev`: Adaptadores `ApiResponse<T>`, Corrección de Cards y Visor de Auditoría)
-- **Estado:** Bloque 4 finalizado y verificado
+- **Avance total:** `62.5%` (`5 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 5 completado — esperando confirmación para iniciar Bloque 6 (`@MCPDev`: Adaptación `ApiResponse<T>`, Conocimiento del Negocio, Organigrama por Rol y Auditoría IA)
+- **Estado:** Bloque 5 finalizado y verificado
 
 ---
 
@@ -82,13 +82,15 @@
 ---
 
 ### Bloque 5 (`@FrontendDev`): Adaptadores `ApiResponse<T>`, Corrección de Cards y Visor de Auditoría
-- [ ] Actualizar clientes en `frontend/src/services/` para `ApiResponse<T>`, `PagedResponse<T>`, `ErrorResponse` y `X-Correlation-Id`
-- [ ] Corregir bugs visuales en cards (`overflow: hidden` solo en contenedor de imagen, `flex flex-col h-full`, `line-clamp-2`, `mt-auto`, `onError` fallback, ocultar SKU en tienda pública, responsive móvil/tablet)
-- [ ] Crear vista de Auditoría visible solo con `AUDIT_READ` conectada a `GET /api/v1/audit-logs`
-- [ ] Ejecutar `npm test` y `npm run build` sin errores
+- [x] Actualizar clientes en `frontend/src/services/` para `ApiResponse<T>`, `PagedResponse<T>`, `ErrorResponse` y `X-Correlation-Id`
+- [x] Corregir bugs visuales en cards (`overflow: hidden` solo en contenedor de imagen, `flex flex-col h-full`, `line-clamp-2`, `mt-auto`, `onError` fallback, ocultar SKU en tienda pública, responsive móvil/tablet)
+- [x] Crear vista de Auditoría visible solo con `AUDIT_READ` conectada a `GET /api/v1/audit-logs`
+- [x] Ejecutar `npm test` y `npm run build` sin errores
 
 #### Bitácora Bloque 5
-- *Pendiente de ejecución.*
+- **Archivos creados:** `frontend/src/utils/imageFallback.ts`, `frontend/src/services/auditService.ts`, `frontend/src/pages/AuditLogsPage.tsx`, `frontend/src/test/auditLogs.test.tsx`.
+- **Archivos modificados:** `types/index.ts`, `services/api.ts`, `services/authService.ts`, `services/productService.ts`, `services/customerService.ts`, `services/orderService.ts` (incluyendo corrección `POST /orders/{id}/cancel`), `services/dashboardService.ts`, `services/baristaService.ts`, `context/AuthContext.tsx` (`hasPermission`), `components/layout/ProtectedRoute.tsx`, `components/layout/Sidebar.tsx`, `components/layout/Navbar.tsx`, `App.tsx`, `index.css`, `pages/CustomerStorePage.tsx`, `pages/CustomerCartPage.tsx`, `pages/CustomerOrdersPage.tsx`, `pages/CatalogPage.tsx`, `components/common/CartDrawer.tsx`, `components/common/StatCard.tsx`, `test/api.test.ts`, `test/auth.test.tsx`, `test/customerStore.test.tsx`, `test/catalog.test.tsx`.
+- **Resultado de pruebas:** `npm test` con `7` suites y `24` pruebas aprobadas (`0` fallos); `npm run build` (`tsc -b && vite build`) exitoso en `2.74s`.
 
 ---
 

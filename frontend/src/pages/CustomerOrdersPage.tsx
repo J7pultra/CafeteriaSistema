@@ -157,15 +157,8 @@ export const CustomerOrdersPage: React.FC = () => {
 
                 {/* Progress Steps Indicator */}
                 {!isCancelled && (
-                  <div style={{ margin: '20px 0 24px 0' }}>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(5, 1fr)',
-                        position: 'relative',
-                        alignItems: 'center',
-                      }}
-                    >
+                  <div style={{ margin: '20px 0 24px 0', overflowX: 'auto', paddingBottom: '4px' }}>
+                    <div className="order-stepper-grid">
                       {/* Connecting Line */}
                       <div
                         style={{

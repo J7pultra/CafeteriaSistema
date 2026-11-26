@@ -1,50 +1,44 @@
-import api from './api'
-import type { Product, ProductRequest } from '../types'
+import api, { unwrapApiResponse, unwrapPagedResponse } from './api'
+import type { ApiResponse, PagedResponse, Product, ProductRequest } from '../types'
 
-export interface PageResponse<T> {
-  content: T[]
-  totalElements: number
-  totalPages: number
-  size: number
-  number: number
-}
+export type PageResponse<T> = PagedResponse<T>
 
 export const productService = {
-  async getProducts(page = 0, size = 20): Promise<PageResponse<Product>> {
-    const response = await api.get<PageResponse<Product>>('/products', {
+  async getProducts(page = 0, size = 20): Promise<PagedResponse<Product>> {
+    const response = await api.get<ApiResponse<PagedResponse<Product>> | PagedResponse<Product>>('/products', {
       params: { page, size },
     })
-    return response.data
+    return unwrapPagedResponse(response.data)
   },
 
   async getProductById(id: number): Promise<Product> {
-    const response = await api.get<Product>(`/products/${id}`)
-    return response.data
+    const response = await api.get<ApiResponse<Product> | Product>(`/products/${id}`)
+    return unwrapApiResponse(response.data)
   },
 
   async getProductBySku(sku: string): Promise<Product> {
-    const response = await api.get<Product>(`/products/sku/${sku}`)
-    return response.data
+    const response = await api.get<ApiResponse<Product> | Product>(`/products/sku/${sku}`)
+    return unwrapApiResponse(response.data)
   },
 
   async getLowStockProducts(threshold = 10): Promise<Product[]> {
-    const response = await api.get<Product[]>('/products/low-stock', {
+    const response = await api.get<ApiResponse<Product[]> | Product[]>('/products/low-stock', {
       params: { threshold },
     })
-    return response.data
+    return unwrapApiResponse(response.data)
   },
 
   async createProduct(product: ProductRequest): Promise<Product> {
-    const response = await api.post<Product>('/products', product)
-    return response.data
+    const response = await api.post<ApiResponse<Product> | Product>('/products', product)
+    return unwrapApiResponse(response.data)
   },
 
   async updateStock(id: number, quantityToAdd: number): Promise<Product> {
-    const response = await api.patch<Product>(`/products/${id}/stock`, {
+    const response = await api.patch<ApiResponse<Product> | Product>(`/products/${id}/stock`, {
       quantity: quantityToAdd,
       operation: 'ADD',
     })
-    return response.data
+    return unwrapApiResponse(response.data)
   },
 
   async deleteProduct(id: number): Promise<void> {

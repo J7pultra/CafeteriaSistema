@@ -139,4 +139,34 @@ describe('LoginPage and AuthContext', () => {
 
     expect(screen.getByTestId('is-barista').textContent).toBe('true')
   })
+
+  it('evaluates granular PBAC permissions via hasPermission', () => {
+    const PermissionConsumer = () => {
+      const { hasPermission } = useAuth()
+      return (
+        <div>
+          <span data-testid="can-audit">{String(hasPermission('AUDIT_READ'))}</span>
+          <span data-testid="can-create">{String(hasPermission('PRODUCT_CREATE'))}</span>
+        </div>
+      )
+    }
+
+    vi.mocked(authService.getCurrentUser).mockReturnValue({
+      id: 9,
+      username: 'auditor_externo',
+      email: 'auditor@sistemacafe.com',
+      roles: ['ROLE_AUDITOR_EXTERNO'],
+      permissions: ['AUDIT_READ', 'DASHBOARD_VIEW'],
+    })
+    vi.mocked(authService.getToken).mockReturnValue('token-pbac')
+
+    render(
+      <AuthProvider>
+        <PermissionConsumer />
+      </AuthProvider>
+    )
+
+    expect(screen.getByTestId('can-audit').textContent).toBe('true')
+    expect(screen.getByTestId('can-create').textContent).toBe('false')
+  })
 })

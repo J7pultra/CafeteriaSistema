@@ -1,5 +1,5 @@
-import api from './api'
-import type { AuthResponse, LoginRequest, RegisterRequest, User } from '../types'
+import api, { unwrapApiResponse } from './api'
+import type { ApiResponse, AuthResponse, LoginRequest, RegisterRequest, User } from '../types'
 
 const GUEST_CART_KEY = 'coffee_cart:guest'
 const LEGACY_CART_KEY = 'coffee_cart'
@@ -57,35 +57,47 @@ const transferGuestCartOnAuth = (username: string, roles: string[], isNewRegiste
 
 export const authService = {
   async login(credentials: LoginRequest): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/auth/login', {
+    const response = await api.post<ApiResponse<AuthResponse> | AuthResponse>('/auth/login', {
       usernameOrEmail: credentials.username,
       username: credentials.username,
       password: credentials.password,
     })
-    const { accessToken, refreshToken, username, roles } = response.data
+    const authData = unwrapApiResponse(response.data)
+    const { accessToken, refreshToken, username, roles, permissions, email } = authData
     localStorage.setItem('coffee_access_token', accessToken)
     localStorage.setItem('coffee_refresh_token', refreshToken)
     localStorage.setItem(
       'coffee_user',
-      JSON.stringify({ username, roles, email: `${username}@sistemacafe.com` })
+      JSON.stringify({
+        username,
+        roles: roles || [],
+        permissions: permissions || [],
+        email: email || `${username}@sistemacafe.com`,
+      })
     )
     transferGuestCartOnAuth(username, roles || [], false)
     window.dispatchEvent(new CustomEvent('auth:login', { detail: { username } }))
-    return response.data
+    return authData
   },
 
   async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/auth/register', data)
-    const { accessToken, refreshToken, username, roles } = response.data
+    const response = await api.post<ApiResponse<AuthResponse> | AuthResponse>('/auth/register', data)
+    const authData = unwrapApiResponse(response.data)
+    const { accessToken, refreshToken, username, roles, permissions } = authData
     localStorage.setItem('coffee_access_token', accessToken)
     localStorage.setItem('coffee_refresh_token', refreshToken)
     localStorage.setItem(
       'coffee_user',
-      JSON.stringify({ username, roles, email: data.email })
+      JSON.stringify({
+        username,
+        roles: roles || [],
+        permissions: permissions || [],
+        email: authData.email || data.email,
+      })
     )
     transferGuestCartOnAuth(username, roles || [], true)
     window.dispatchEvent(new CustomEvent('auth:register', { detail: { username } }))
-    return response.data
+    return authData
   },
 
   logout(): void {
@@ -119,6 +131,15 @@ export const authService = {
     const user = this.getCurrentUser()
     if (!user || !user.roles) return false
     return user.roles.includes(role) || user.roles.includes('ROLE_ADMIN')
+  },
+
+  hasPermission(permission: string): boolean {
+    const user = this.getCurrentUser()
+    if (!user) return false
+    if (Array.isArray(user.permissions)) {
+      return user.permissions.includes(permission)
+    }
+    return Boolean(user.roles?.includes('ROLE_ADMIN'))
   },
 }
 

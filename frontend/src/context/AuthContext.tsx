@@ -11,6 +11,7 @@ interface AuthContextType {
   register: (data: RegisterRequest) => Promise<void>
   logout: () => void
   hasRole: (role: string) => boolean
+  hasPermission: (permission: string) => boolean
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -42,14 +43,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await authService.login(credentials)
     setToken(res.accessToken)
     const email =
-      res.username === 'cliente_carlos'
+      res.email ||
+      (res.username === 'cliente_carlos'
         ? 'carlos.mendoza@example.com'
-        : `${res.username}@sistemacafe.com`
+        : `${res.username}@sistemacafe.com`)
     setUser({
       id: 1,
       username: res.username,
       email,
-      roles: res.roles,
+      roles: res.roles || [],
+      permissions: res.permissions || [],
     })
     return res
   }
@@ -60,8 +63,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser({
       id: 1,
       username: res.username,
-      email: data.email,
-      roles: res.roles,
+      email: res.email || data.email,
+      roles: res.roles || [],
+      permissions: res.permissions || [],
     })
   }
 
@@ -76,6 +80,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return user.roles.includes(role) || user.roles.includes('ROLE_ADMIN')
   }
 
+  const hasPermission = (permission: string) => {
+    if (!user) return false
+    if (Array.isArray(user.permissions)) {
+      return user.permissions.includes(permission)
+    }
+    return Boolean(user.roles?.includes('ROLE_ADMIN'))
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -87,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         hasRole,
+        hasPermission,
       }}
     >
       {children}

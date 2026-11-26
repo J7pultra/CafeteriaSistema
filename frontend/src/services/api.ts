@@ -1,6 +1,65 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import type { ApiErrorResponse, ApiResponse, PagedResponse } from '../types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+
+export const generateCorrelationId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+  }
+  return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export const isApiEnvelope = <T>(payload: unknown): payload is ApiResponse<T> => {
+  if (!payload || typeof payload !== 'object') return false
+  const record = payload as Record<string, unknown>
+  return typeof record.success === 'boolean' && 'data' in record && 'status' in record
+}
+
+export const unwrapApiResponse = <T>(payload: ApiResponse<T> | T): T => {
+  if (isApiEnvelope<T>(payload)) {
+    return payload.data
+  }
+  return payload
+}
+
+export const unwrapPagedResponse = <T>(
+  payload: ApiResponse<PagedResponse<T>> | PagedResponse<T>
+): PagedResponse<T> => {
+  const data = unwrapApiResponse<PagedResponse<T>>(payload)
+  const pageNumber = data?.page ?? data?.number ?? 0
+  return {
+    content: Array.isArray(data?.content) ? data.content : [],
+    page: pageNumber,
+    number: pageNumber,
+    size: data?.size ?? 20,
+    totalElements: data?.totalElements ?? 0,
+    totalPages: data?.totalPages ?? 0,
+    first: data?.first ?? pageNumber === 0,
+    last: data?.last ?? true,
+  }
+}
+
+export const extractApiError = (
+  error: unknown,
+  fallbackMessage = 'Ocurrió un error al comunicarse con el servidor.'
+): { message: string; errorCode?: string; traceId?: string; status?: number; details?: Record<string, string> } => {
+  const axiosErr = error as AxiosError<ApiErrorResponse> | undefined
+  const data = axiosErr?.response?.data
+  if (data && typeof data === 'object' && 'message' in data) {
+    return {
+      message: data.message || fallbackMessage,
+      errorCode: data.errorCode,
+      traceId: data.traceId,
+      status: data.status ?? axiosErr?.response?.status,
+      details: data.details,
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return { message: error.message }
+  }
+  return { message: fallbackMessage }
+}
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -27,19 +86,22 @@ const processQueue = (error: Error | null) => {
   failedQueue = []
 }
 
-// Request Interceptor: Attach JWT Token
+// Request Interceptor: Attach JWT Token & X-Correlation-Id
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem('coffee_access_token')
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    if (config.headers && !config.headers['X-Correlation-Id']) {
+      config.headers['X-Correlation-Id'] = generateCorrelationId()
+    }
     return config
   },
   (error) => Promise.reject(error)
 )
 
-// Response Interceptor: Handle RFC 7807 errors & auto-refresh on 401
+// Response Interceptor: Handle ErrorResponse & auto-refresh on 401
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -74,7 +136,8 @@ api.interceptors.response.use(
         const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
           refreshToken,
         })
-        const { accessToken, refreshToken: newRefreshToken } = response.data
+        const authData = unwrapApiResponse<{ accessToken: string; refreshToken?: string }>(response.data)
+        const { accessToken, refreshToken: newRefreshToken } = authData
         localStorage.setItem('coffee_access_token', accessToken)
         if (newRefreshToken) {
           localStorage.setItem('coffee_refresh_token', newRefreshToken)

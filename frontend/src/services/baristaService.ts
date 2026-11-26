@@ -1,4 +1,5 @@
-import api from './api'
+import api, { unwrapApiResponse } from './api'
+import type { ApiResponse } from '../types'
 
 export interface StaffUser {
   id: number
@@ -18,20 +19,20 @@ export interface CreateBaristaRequest {
 
 export const baristaService = {
   async listBaristas(): Promise<StaffUser[]> {
-    const response = await api.get<StaffUser[]>('/users/baristas')
-    return response.data
+    const response = await api.get<ApiResponse<StaffUser[]> | StaffUser[]>('/users/baristas')
+    return unwrapApiResponse(response.data)
   },
 
   async createBarista(data: CreateBaristaRequest): Promise<StaffUser> {
-    const response = await api.post<StaffUser>('/users/baristas', data)
-    return response.data
+    const response = await api.post<ApiResponse<StaffUser> | StaffUser>('/users/baristas', data)
+    return unwrapApiResponse(response.data)
   },
 
   async updateBaristaStatus(id: number, enabled: boolean): Promise<StaffUser> {
-    const response = await api.patch<StaffUser>(`/users/${id}/status`, null, {
+    const response = await api.patch<ApiResponse<StaffUser> | StaffUser>(`/users/${id}/status`, null, {
       params: { enabled },
     })
-    return response.data
+    return unwrapApiResponse(response.data)
   },
 }
 

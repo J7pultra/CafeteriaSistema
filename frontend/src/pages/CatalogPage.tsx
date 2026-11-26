@@ -6,6 +6,7 @@ import Modal from '../components/common/Modal'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
 import { useAuth } from '../context/AuthContext'
+import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../utils/imageFallback'
 import type { Product, ProductCategory, ProductRequest } from '../types'
 
 const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
@@ -252,9 +253,7 @@ export const CatalogPage: React.FC = () => {
               <tbody>
                 {filteredProducts.map((p, idx) => {
                   const isCritical = p.stockQuantity <= 10
-                  const thumb =
-                    p.imageUrl ||
-                    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=120&auto=format&fit=crop&q=80'
+                  const thumb = p.imageUrl || DEFAULT_COFFEE_THUMB
                   return (
                     <tr
                       key={p.id}
@@ -274,6 +273,7 @@ export const CatalogPage: React.FC = () => {
                           <img
                             src={thumb}
                             alt={p.name}
+                            onError={handleProductImageError}
                             style={{
                               width: '100%',
                               height: '100%',

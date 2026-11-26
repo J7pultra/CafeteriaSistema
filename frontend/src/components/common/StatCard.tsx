@@ -1,4 +1,5 @@
 import React from 'react'
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 interface StatCardProps {
   title: string
@@ -43,13 +44,17 @@ export const StatCard: React.FC<StatCardProps> = ({
         {trend && (
           <span
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
               fontSize: '0.75rem',
               fontWeight: 600,
               color: trend.isPositive ? 'var(--accent-green)' : 'var(--accent-red)',
               marginTop: '6px',
             }}
           >
-            {trend.isPositive ? '↑' : '↓'} {trend.value}
+            {trend.isPositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+            {trend.value}
           </span>
         )}
       </div>

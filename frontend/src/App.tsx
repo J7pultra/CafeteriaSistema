@@ -10,6 +10,7 @@ import CatalogPage from './pages/CatalogPage'
 import OrdersPage from './pages/OrdersPage'
 import CustomersPage from './pages/CustomersPage'
 import BaristasPage from './pages/BaristasPage'
+import AuditLogsPage from './pages/AuditLogsPage'
 import CustomerStorePage from './pages/CustomerStorePage'
 import CustomerOrdersPage from './pages/CustomerOrdersPage'
 import CustomerCartPage from './pages/CustomerCartPage'
@@ -63,6 +64,11 @@ export const App: React.FC = () => {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/baristas" element={<BaristasPage />} />
+            </Route>
+
+            {/* PBAC Audit Route (Visible & accessible only with AUDIT_READ) */}
+            <Route element={<ProtectedRoute requiredPermission="AUDIT_READ" />}>
+              <Route path="/audit-logs" element={<AuditLogsPage />} />
             </Route>
           </Route>
 

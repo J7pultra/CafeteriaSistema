@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight, Coffee } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
+import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../../utils/imageFallback'
 
 export const CartDrawer: React.FC = () => {
   const { isAuthenticated } = useAuth()
@@ -184,11 +185,9 @@ export const CartDrawer: React.FC = () => {
                     }}
                   >
                     <img
-                      src={
-                        item.product.imageUrl ||
-                        'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=200&auto=format&fit=crop&q=80'
-                      }
+                      src={item.product.imageUrl || DEFAULT_COFFEE_THUMB}
                       alt={item.product.name}
+                      onError={handleProductImageError}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   </div>

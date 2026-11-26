@@ -12,6 +12,7 @@ import {
   PackageCheck,
   MessageSquare,
   ChevronLeft,
+  ShieldAlert,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
@@ -29,7 +30,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen = false,
   onCloseMobile,
 }) => {
-  const { user, logout, hasRole } = useAuth()
+  const { user, logout, hasRole, hasPermission } = useAuth()
   const { totalCount, lastAddedAt } = useCart()
   const [badgeAnimating, setBadgeAnimating] = useState(false)
 
@@ -43,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isAdmin = hasRole('ROLE_ADMIN')
   const isBarista = hasRole('ROLE_BARISTA')
+  const canReadAudit = hasPermission('AUDIT_READ')
 
   interface NavItem {
     to: string
@@ -61,16 +63,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
       { to: '/orders', label: 'Pedidos y POS', icon: <ShoppingCart size={18} /> },
       { to: '/customers', label: 'Clientes', icon: <Users size={18} /> },
       { to: '/baristas', label: 'Baristas', icon: <UserCheck size={18} /> },
+      ...(canReadAudit
+        ? [{ to: '/audit-logs', label: 'Auditoría', icon: <ShieldAlert size={18} />, testId: 'sidebar-audit-link' }]
+        : []),
       { to: '/chat', label: 'Asistente', icon: <MessageSquare size={18} /> },
     ]
   } else if (isBarista) {
     navItems = [
       { to: '/orders', label: 'Pedidos y POS', icon: <ShoppingCart size={18} /> },
       { to: '/catalog', label: 'Disponibilidad', icon: <Coffee size={18} /> },
+      ...(canReadAudit
+        ? [{ to: '/audit-logs', label: 'Auditoría', icon: <ShieldAlert size={18} />, testId: 'sidebar-audit-link' }]
+        : []),
       { to: '/chat', label: 'Asistente', icon: <MessageSquare size={18} /> },
     ]
   } else {
-    // Cliente
+    // Cliente o rol personalizado
     navItems = [
       { to: '/store', label: 'Menú', icon: <ShoppingBag size={18} /> },
       {
@@ -81,6 +89,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         testId: 'sidebar-cart-link',
       },
       { to: '/my-orders', label: 'Mis Pedidos', icon: <PackageCheck size={18} /> },
+      ...(canReadAudit
+        ? [{ to: '/audit-logs', label: 'Auditoría', icon: <ShieldAlert size={18} />, testId: 'sidebar-audit-link' }]
+        : []),
       { to: '/chat', label: 'Soporte', icon: <MessageSquare size={18} /> },
     ]
   }

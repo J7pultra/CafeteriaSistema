@@ -18,8 +18,10 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import customerService from '../services/customerService'
 import orderService from '../services/orderService'
+import { extractApiError } from '../services/api'
 import Alert from '../components/common/Alert'
 import LoadingSpinner from '../components/common/LoadingSpinner'
+import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../utils/imageFallback'
 import type { Customer, CustomerTier, PaymentMethod, Order } from '../types'
 
 const TIER_DISCOUNTS: Record<CustomerTier, number> = {
@@ -139,9 +141,9 @@ export const CustomerCartPage: React.FC = () => {
 
       setCompletedOrder(orderCreated)
       clearCart()
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Error al procesar la orden de compra.'
-      setError(`No se pudo procesar tu pedido: ${msg}`)
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Error al procesar la orden de compra.')
+      setError(`No se pudo procesar tu pedido: ${parsed.message}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -373,10 +375,10 @@ export const CustomerCartPage: React.FC = () => {
 
       {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
 
-      {/* Grid: 2 Columnas (Items a la izquierda, Facturación a la derecha) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: '28px', alignItems: 'start' }}>
+      {/* Grid: 2 Columnas en escritorio, 1 columna en móvil/tablet */}
+      <div className="cart-checkout-grid">
         {/* Columna Izquierda: Lista detallada de productos */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
           <div
             className="card"
             style={{
@@ -396,24 +398,12 @@ export const CustomerCartPage: React.FC = () => {
                 const price = Number(item.product.unitPrice ?? item.product.price ?? 0)
                 const itemTotal = price * item.quantity
                 return (
-                  <div
-                    key={item.product.id}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '80px 1fr auto auto',
-                      gap: '16px',
-                      alignItems: 'center',
-                      padding: '16px',
-                      backgroundColor: 'rgba(0,0,0,0.25)',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border-color)',
-                    }}
-                  >
+                  <div key={item.product.id} className="cart-item-row">
                     {/* Imagen / Miniatura */}
                     <div
                       style={{
-                        width: '80px',
-                        height: '80px',
+                        width: '72px',
+                        height: '72px',
                         borderRadius: 'var(--radius-sm)',
                         overflow: 'hidden',
                         backgroundColor: '#1f1610',
@@ -422,35 +412,26 @@ export const CustomerCartPage: React.FC = () => {
                         justifyContent: 'center',
                       }}
                     >
-                      {item.product.imageUrl ? (
-                        <img
-                          src={item.product.imageUrl}
-                          alt={item.product.name}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'scale(1.1)'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'scale(1)'
-                          }}
-                        />
-                      ) : (
-                        <Coffee size={32} color="var(--accent-gold)" style={{ opacity: 0.6 }} />
-                      )}
+                      <img
+                        src={item.product.imageUrl || DEFAULT_COFFEE_THUMB}
+                        alt={item.product.name}
+                        onError={handleProductImageError}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)',
+                        }}
+                      />
                     </div>
 
                     {/* Información */}
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        className="line-clamp-2"
+                        style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '4px' }}
+                      >
                         {item.product.name}
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                        SKU: {item.product.sku}
                       </div>
                       <div style={{ fontSize: '0.82rem', color: 'var(--accent-gold)', fontWeight: 600 }}>
                         ${price.toFixed(2)} c/u
@@ -623,7 +604,7 @@ export const CustomerCartPage: React.FC = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="cart-two-col">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '5px' }}>
                     Teléfono *
@@ -672,7 +653,7 @@ export const CustomerCartPage: React.FC = () => {
             <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '12px' }}>
               Método de Pago
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '24px' }}>
+            <div className="cart-payment-grid">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('TARJETA_CREDITO')}
