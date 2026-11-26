@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `62.5%` (`5 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 5 completado — esperando confirmación para iniciar Bloque 6 (`@MCPDev`: Adaptación `ApiResponse<T>`, Conocimiento del Negocio, Organigrama por Rol y Auditoría IA)
-- **Estado:** Bloque 5 finalizado y verificado
+- **Avance total:** `75.0%` (`6 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 6 completado — esperando confirmación para iniciar Bloque 7 (`@DevOps`: Estandarización de `.env`, Puertos y Documentación Técnica)
+- **Estado:** Bloque 6 finalizado y verificado
 
 ---
 
@@ -95,14 +95,16 @@
 ---
 
 ### Bloque 6 (`@MCPDev`): Adaptación `ApiResponse<T>`, Conocimiento del Negocio, Organigrama por Rol y Auditoría IA
-- [ ] Adaptar `servidor_service_mcp` y `cliente_service_mcp` a `ApiResponse<T>` / `PagedResponse<T>` y propagación de `X-Correlation-Id`
-- [ ] Implementar `consultar_info_negocio` con información pública estructurada
-- [ ] Implementar `consultar_estructura_organizacional` con filtrado estricto por rol (`CUSTOMER`, `BARISTA`, `ADMIN`)
-- [ ] Registrar ejecuciones críticas del agente hacia `/api/v1/audit-logs/ai-tool` con `traceId` y `riskScore`
-- [ ] Agregar y aprobar pruebas `pytest` del agente y filtrado por rol
+- [x] Adaptar `servidor_service_mcp` y `cliente_service_mcp` a `ApiResponse<T>` / `PagedResponse<T>` y propagación de `X-Correlation-Id`
+- [x] Implementar `consultar_info_negocio` con información pública estructurada
+- [x] Implementar `consultar_estructura_organizacional` con filtrado estricto por rol (`CUSTOMER`, `BARISTA`, `ADMIN`)
+- [x] Registrar ejecuciones críticas del agente hacia `/api/v1/audit-logs/ai-tool` con `traceId` y `riskScore`
+- [x] Agregar y aprobar pruebas `pytest` del agente y filtrado por rol
 
 #### Bitácora Bloque 6
-- *Pendiente de ejecución.*
+- **Archivos creados:** `cliente_service_mcp/mcp_service/business_knowledge.py`, `cliente_service_mcp/tests/test_business_org_and_audit.py`, `servidor_service_mcp/src/main/java/com/sistemacafe/mcp/tools/BusinessOrganizationTools.java`, `servidor_service_mcp/src/test/java/com/sistemacafe/mcp/BusinessOrganizationToolsTest.java`.
+- **Archivos modificados:** `cliente_service_mcp/mcp_service/api_client.py`, `cliente_service_mcp/mcp_service/client/mcp_client.py`, `cliente_service_mcp/mcp_service/client/client_app.py`, `cliente_service_mcp/mcp_service/client/chatbot_agent.py`, `cliente_service_mcp/mcp_service/client/gemini_service.py`, `servidor_service_mcp/src/main/java/com/sistemacafe/mcp/client/BackendApiClient.java`, `servidor_service_mcp/src/main/java/com/sistemacafe/mcp/controller/ToolRestController.java`, `servidor_service_mcp/src/main/java/com/sistemacafe/mcp/config/CorsConfig.java`, `servidor_service_mcp/src/main/java/com/sistemacafe/mcp/MainApplication.java`.
+- **Resultado de pruebas:** `pytest cliente_service_mcp\tests` con `46` pruebas ejecutadas y `46` aprobadas (`0` fallos); `mvn -f servidor_service_mcp\pom.xml test` con `3` pruebas ejecutadas y `3` aprobadas (`0` fallos, `BUILD SUCCESS`).
 
 ---
 

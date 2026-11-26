@@ -10,6 +10,8 @@ import time
 import urllib.request
 import urllib.error
 from typing import Any, Dict, List, Optional, Tuple
+from mcp_service.api_client import extract_paged_content
+from mcp_service.business_knowledge import build_organizational_structure, get_public_business_info
 from mcp_service.config import settings
 
 logger = logging.getLogger("gemini-service")
@@ -46,7 +48,7 @@ PROHIBICIÓN ESTRICTA DE TEMAS EXTERNOS:
 
 EXCEPCIONES PERMITIDAS (SÍ ATENDER):
 - Saludos cordiales, despedidas, agradecimientos y preguntas sobre qué puedes hacer dentro de Sistema Café ("hola", "buenos días", "ayuda", "¿qué puedes hacer?").
-- Cualquier consulta o acción relacionada con la cafetería, sus productos, stock, pedidos, carrito, métricas, clientes o navegación en la app.
+- Cualquier consulta o acción relacionada con la cafetería, sus productos, stock, pedidos, carrito, métricas, clientes, navegación en la app, información pública del negocio (horarios, sucursales, métodos de pago, políticas, programa de lealtad) y estructura organizacional filtrada según el rol del usuario.
 
 EJEMPLOS DE COMPORTAMIENTO OBLIGATORIO PARA TEMAS AJENOS:
 - Usuario: "¿Cuándo nació Messi?" -> Responde EXCLUSIVAMENTE con tu MENSAJE DE RECHAZO PERSONALIZADO (sin fechas ni datos de Messi).
@@ -88,6 +90,7 @@ DIRECTRICES PARA CLIENTES (PROFESIONAL, SOBRIO Y CO-NAVEGACIÓN):
 7. AÑADIR AL CARRITO: Cuando agregues un producto al carrito, permanece en la tienda, confirma la adición y resalta visualmente el producto. NUNCA abras drawers ni redirijas a otra página a menos que el usuario lo solicite explícitamente.
 8. CERO SLOP, CERO EMOJIS Y CERO CLICHÉS: Habla con sobriedad y profesionalismo comercial de cafetería.
 9. CERO CÓDIGOS INTERNOS AL CLIENTE: NUNCA muestres códigos SKU al cliente a menos que lo pregunte explícitamente.
+10. INFORMACIÓN DEL NEGOCIO Y EQUIPO: Ante dudas sobre horarios, sucursales, historia, métodos de pago, devoluciones, facturación o lealtad usa 'consultar_info_negocio'. Ante dudas sobre el equipo o estructura organizacional usa 'consultar_estructura_organizacional' (nunca expongas cuentas internas o personal administrativo a clientes).
 """
 
 BARISTA_SYSTEM_PROMPT = STRICT_DOMAIN_SCOPE_RULE + """
@@ -108,7 +111,8 @@ DIRECTRICES PARA BARISTAS:
 2. CONSULTA DE COMANDAS: Cuando el barista pida ver los pedidos pendientes ("muéstrame los pedidos pendientes", "qué pedidos hay por hacer"), invoca OBLIGATORIAMENTE la herramienta 'list_orders' y la herramienta 'navigate_ui' hacia '/orders'.
 3. AVANCE DE ESTADO DE COMANDAS: Cuando el barista pida actualizar el estado de una orden (ej: "pasa la orden ORD-... a EN_PREPARACION", "marca la orden como lista"), invoca 'update_order_status' indicando el número de orden y el nuevo estado ('CONFIRMADO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO').
 4. CO-NAVEGACIÓN: Cuando el barista pida ir a las comandas o disponibilidad, invoca 'navigate_ui' hacia '/orders' o '/catalog'.
-5. Tono directo, conciso, sobrio y profesional, sin emojis.
+5. CONOCIMIENTO DEL NEGOCIO Y ORGANIZACIÓN: Para horarios, sucursales o políticas usa 'consultar_info_negocio'. Para preguntas sobre organización interna o soporte operativo en turnos usa 'consultar_estructura_organizacional' (vista limitada a operaciones de tienda, sin datos administrativos privados).
+6. Tono directo, conciso, sobrio y profesional, sin emojis.
 """
 
 ADMIN_SYSTEM_PROMPT = STRICT_DOMAIN_SCOPE_RULE + """
@@ -138,6 +142,7 @@ DIRECTRICES PARA ADMINISTRADORES (CRUD COMPLETO, MÉTRICAS Y ACCIONES CRÍTICAS)
    - Ante solicitud de reseteo total, invoca 'request_catalog_reset' para activar la ventana de confirmación en dos pasos (60s).
    - Ante confirmación del administrador, invoca 'confirm_catalog_reset'.
 4. CO-NAVEGACIÓN: Si el administrador solicita ir a cualquier módulo (dashboard, productos, pedidos, clientes), invoca 'navigate_ui'.
+5. INFORMACIÓN PÚBLICA Y ORGANIGRAMA COMPLETO: Ante consultas corporativas, sucursales, políticas o historia usa 'consultar_info_negocio'. Ante consultas sobre organigrama, áreas, Coordinación de TI, responsables o equipo de baristas usa 'consultar_estructura_organizacional'.
 """
 
 GEMINI_TOOLS_DECLARATION = [
@@ -414,6 +419,32 @@ GEMINI_TOOLS_DECLARATION = [
                     "type": "OBJECT",
                     "properties": {}
                 }
+            },
+            {
+                "name": "consultar_info_negocio",
+                "description": "Retorna información pública verificada de Sistema Café: historia, sucursales, horarios, métodos de pago, políticas de devolución/facturación, programa de lealtad y contacto.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "topic": {
+                            "type": "STRING",
+                            "description": "Tema opcional: historia, sucursales, horarios, pagos, politicas, lealtad, contacto o general."
+                        }
+                    }
+                }
+            },
+            {
+                "name": "consultar_estructura_organizacional",
+                "description": "Consulta la estructura organizacional y miembros del equipo de Sistema Café aplicando filtrado estricto según el rol autenticado del usuario.",
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "area": {
+                            "type": "STRING",
+                            "description": "Filtro opcional por área o función (ej: barra, TI, gerencia)."
+                        }
+                    }
+                }
             }
         ]
     }
@@ -429,8 +460,8 @@ def get_system_prompt_for_role(role: Optional[str]) -> str:
     return CUSTOMER_SYSTEM_PROMPT
 
 
-async def fetch_live_catalog_products() -> List[Dict[str, Any]]:
-    """Fetches real-time products from the backend REST API with fast timeout."""
+async def fetch_live_catalog_products(trace_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Fetches real-time products from the backend REST API with ApiResponse unwrapping."""
     import os
     import httpx
     backend_base = (
@@ -444,13 +475,16 @@ async def fetch_live_catalog_products() -> List[Dict[str, Any]]:
     if "127.0.0.1" not in backend_base and "localhost" not in backend_base:
         urls_to_try.append("http://127.0.0.1:8080/api/v1/products?page=0&size=100")
 
+    headers = {"Accept": "application/json"}
+    if trace_id:
+        headers["X-Correlation-Id"] = trace_id
+
     for url in urls_to_try:
         try:
             async with httpx.AsyncClient(timeout=0.5) as client:
-                res = await client.get(url)
+                res = await client.get(url, headers=headers)
                 if res.status_code == 200:
-                    data = res.json()
-                    items = data.get("content") if isinstance(data, dict) and "content" in data else data
+                    items = extract_paged_content(res.json())
                     if isinstance(items, list):
                         return items
         except Exception:
@@ -511,13 +545,18 @@ DOMAIN_KEYWORDS = frozenset({
     "menu", "menú", "carta", "catalogo", "catálogo", "producto", "productos",
     "precio", "precios", "cuesta", "cuestan", "stock", "inventario", "existencias", "existencia",
     "pedido", "pedidos", "orden", "ordenes", "órdenes", "comanda", "comandas",
-    "carrito", "canasta", "compra", "compras", "comprar", "pagar", "pago",
+    "carrito", "canasta", "compra", "compras", "comprar", "pagar", "pago", "pagos",
     "venta", "ventas", "ingreso", "ingresos", "dashboard", "metrica", "métrica", "metricas", "métricas",
     "cliente", "clientes", "lealtad", "fidelidad", "fidelizacion", "fidelización", "puntos", "membresia", "membresía",
-    "barista", "tienda", "sistema", "soporte", "cappuccino", "americano", "espresso",
+    "barista", "baristas", "tienda", "sistema", "soporte", "cappuccino", "americano", "espresso",
     "latte", "mocha", "croissant", "galleta", "tueste", "leche", "azucar", "azúcar",
     "v60", "chemex", "aeropress", "receta", "mezcla", "blend", "sku",
     "reabastecer", "disponible", "disponibilidad", "resumen", "reporte",
+    "horario", "horarios", "sucursal", "sucursales", "ubicacion", "ubicación", "direccion", "dirección",
+    "politica", "política", "politicas", "políticas", "devolucion", "devolución", "facturacion", "facturación",
+    "contacto", "organigrama", "estructura", "organizacional", "equipo", "personal",
+    "miembro", "miembros", "coordinador", "gerencia", "responsable", "turno", "turnos",
+    "supervisor", "empresa", "negocio", "transferencia", "efectivo", "tarjeta",
 })
 
 
@@ -697,7 +736,50 @@ def emergency_local_sommelier_fallback(
         reply = f"Tenemos excelentes opciones en la cafetería:\n\n{recs_text}\n\n¿Deseas agregar alguna opción a tu carrito?"
         return (reply, [], [], None, None)
 
-    # 13. Domain check vs Strict Out-of-Domain Refusal
+    # 12. Organizational structure query (strict role filtering)
+    org_triggers = [
+        "organigrama", "estructura organizacional", "estructura", "miembros",
+        "quien dirige", "coordinador", "gerencia", "responsable", "equipo de trabajo", "personal",
+    ]
+    if any(t in p_lower for t in org_triggers):
+        org_payload = build_organizational_structure(user_role=user_role)
+        level = org_payload.get("nivel_acceso", "CUSTOMER")
+        if level == "ADMIN":
+            areas_txt = "; ".join(f"{a['area']}: {a['responsable']}" for a in org_payload.get("organigrama", []))
+            reply = f"Estructura organizacional completa (Acceso ADMIN): {areas_txt}."
+        elif level == "BARISTA":
+            areas_txt = "; ".join(f"{a['area']} ({a['canal']})" for a in org_payload.get("estructura_operativa", []))
+            reply = f"Estructura operativa de tienda (Acceso BARISTA): {areas_txt}."
+        else:
+            canales = "; ".join(f"{c['area']} ({c['disponibilidad']})" for c in org_payload.get("canales_atencion", []))
+            reply = f"Canales de atención de Sistema Café: {canales}. {org_payload.get('nota_privacidad', '')}"
+        return (
+            reply,
+            [{"tool": "consultar_estructura_organizacional", "success": True, "payload": org_payload}],
+            [],
+            "consultar_estructura_organizacional",
+            org_payload,
+        )
+
+    # 13. Public business info query
+    biz_triggers = [
+        "horario", "sucursal", "ubicacion", "ubicación", "direccion", "dirección",
+        "metodo de pago", "métodos de pago", "metodos de pago", "politica", "política",
+        "devolucion", "devolución", "contacto", "historia del negocio", "historia de la cafeteria",
+        "historia de sistema cafe", "programa de lealtad",
+    ]
+    if any(t in p_lower for t in biz_triggers):
+        biz_payload = get_public_business_info(p_lower)
+        reply = f"Información pública de Sistema Café ({biz_payload.get('tema')}): {json.dumps(biz_payload.get('contenido'), ensure_ascii=False)}"
+        return (
+            reply,
+            [{"tool": "consultar_info_negocio", "success": True, "payload": biz_payload}],
+            [],
+            "consultar_info_negocio",
+            biz_payload,
+        )
+
+    # 14. Domain check vs Strict Out-of-Domain Refusal
     if is_domain_relevant_query(p_lower, live_products):
         reply = (
             "Con gusto te ayudo en Sistema Café. Puedes indicarme el producto que buscas, consultar stock o "
@@ -717,6 +799,7 @@ async def execute_gemini_agent_loop(
     pending_action_store: Any,
     backend_client: Any,
     current_cart: Optional[List[Dict[str, Any]]] = None,
+    trace_id: Optional[str] = None,
 ) -> Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]], Optional[str], Optional[Dict[str, Any]]]:
     """
     Two-phase agentic execution loop with Gemini native function calling.
@@ -735,7 +818,7 @@ async def execute_gemini_agent_loop(
     cart_context = "\n".join(cart_lines) if cart_lines else "El carrito de compras está vacío actualmente (0 productos)."
 
     # 2. Fetch live PostgreSQL catalog
-    live_products = await fetch_live_catalog_products()
+    live_products = await fetch_live_catalog_products(trace_id=trace_id)
 
     api_key = settings.GEMINI_API_KEY
     if not api_key:
@@ -1455,6 +1538,48 @@ CATÁLOGO REAL EN TIEMPO REAL (PostgreSQL):
                 "tool": "get_low_stock_products",
                 "success": True,
                 "payload": function_response_content,
+            })
+            tool_data = function_response_content
+
+        elif tool_name == "consultar_info_negocio":
+            topic_arg = tool_args.get("topic")
+            biz_info = get_public_business_info(topic_arg)
+            function_response_content = {
+                "status": "SUCCESS",
+                **biz_info,
+            }
+            tool_results.append({
+                "tool": "consultar_info_negocio",
+                "success": True,
+                "payload": function_response_content,
+                "entityName": "BusinessInfo",
+            })
+            tool_data = function_response_content
+
+        elif tool_name == "consultar_estructura_organizacional":
+            area_arg = tool_args.get("area")
+            baristas_list: List[Dict[str, Any]] = []
+            if is_admin:
+                barista_fetcher = getattr(backend_client, "get_baristas", None)
+                if callable(barista_fetcher):
+                    try:
+                        baristas_list = await barista_fetcher(trace_id=trace_id)
+                    except TypeError:
+                        baristas_list = await barista_fetcher()
+            org_data = build_organizational_structure(
+                user_role=user_role,
+                baristas_list=baristas_list,
+                area_filter=area_arg,
+            )
+            function_response_content = {
+                "status": "SUCCESS",
+                **org_data,
+            }
+            tool_results.append({
+                "tool": "consultar_estructura_organizacional",
+                "success": True,
+                "payload": function_response_content,
+                "entityName": "OrganizationalStructure",
             })
             tool_data = function_response_content
 

@@ -5,25 +5,30 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sistemacafe.mcp.dto.CoffeeProductDto;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 
 /**
  * Cliente HTTP nativo para comunicar el Servidor MCP con el Backend REST de Spring Boot.
- * Diseñado con HttpClient nativo de Java 17 para evitar restricciones de bloqueo de hilos reactivos,
- * además de contar con catálogo mock de respaldo para alta resiliencia.
+ * Adapta las respuestas envueltas en ApiResponse&lt;T&gt; y PagedResponse&lt;T&gt; y propaga X-Correlation-Id.
  */
 @Slf4j
 @Component
 public class BackendApiClient {
+
+    private static final String CORRELATION_HEADER = "X-Correlation-Id";
+    private static final String MDC_TRACE_KEY = "traceId";
 
     private final HttpClient httpClient;
     private final String baseUrl;
@@ -32,7 +37,6 @@ public class BackendApiClient {
     private final ObjectMapper objectMapper;
     private volatile String cachedToken;
 
-    // Catálogo mock de respaldo vacío para producción (entorno limpio)
     private final List<CoffeeProductDto> fallbackProducts = new ArrayList<>();
 
     public BackendApiClient(
@@ -53,6 +57,40 @@ public class BackendApiClient {
         return this.baseUrl;
     }
 
+    /**
+     * Extrae el nodo {@code data} del sobre {@code ApiResponse<T>}; si el payload no usa sobre, retorna la raíz.
+     */
+    public JsonNode unwrapDataNode(String body) throws Exception {
+        if (body == null || body.isBlank()) {
+            return objectMapper.missingNode();
+        }
+        JsonNode root = objectMapper.readTree(body);
+        if (root != null && root.isObject() && root.has("success") && root.has("data") && !root.get("data").isNull()) {
+            return root.get("data");
+        }
+        return root;
+    }
+
+    private String resolveTraceId() {
+        String mdcTrace = MDC.get(MDC_TRACE_KEY);
+        if (mdcTrace != null && !mdcTrace.isBlank()) {
+            return mdcTrace.trim();
+        }
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    }
+
+    private HttpRequest.Builder newRequestBuilder(String path, String token) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .header("Accept", "application/json")
+                .header(CORRELATION_HEADER, resolveTraceId())
+                .timeout(Duration.ofSeconds(4));
+        if (token != null && !token.isBlank()) {
+            builder.header("Authorization", "Bearer " + token);
+        }
+        return builder;
+    }
+
     private synchronized String ensureToken() {
         if (cachedToken != null) {
             return cachedToken;
@@ -60,18 +98,16 @@ public class BackendApiClient {
         try {
             Map<String, String> credentials = Map.of("username", authUsername, "password", authPassword);
             String body = objectMapper.writeValueAsString(credentials);
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/auth/login"))
+            HttpRequest req = newRequestBuilder("/api/v1/auth/login", null)
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(4))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                JsonNode root = objectMapper.readTree(resp.body());
-                if (root.has("accessToken")) {
-                    this.cachedToken = root.get("accessToken").asText();
+                JsonNode data = unwrapDataNode(resp.body());
+                if (data.has("accessToken") && !data.get("accessToken").asText().isBlank()) {
+                    this.cachedToken = data.get("accessToken").asText();
                     return this.cachedToken;
                 }
             }
@@ -81,32 +117,29 @@ public class BackendApiClient {
         return null;
     }
 
+    private void resetTokenIfUnauthorized(int statusCode) {
+        if (statusCode == 401) {
+            this.cachedToken = null;
+        }
+    }
+
     /**
-     * Obtiene todos los productos del catálogo.
+     * Obtiene todos los productos del catálogo (desenvuelve ApiResponse&lt;PagedResponse&gt;).
      */
     public List<CoffeeProductDto> getAllProducts() {
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/products?page=0&size=100"))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            HttpRequest req = newRequestBuilder("/api/v1/products?page=0&size=100", token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                JsonNode root = objectMapper.readTree(resp.body());
-                JsonNode contentNode = root.has("content") ? root.get("content") : root;
+                JsonNode data = unwrapDataNode(resp.body());
+                JsonNode contentNode = data.has("content") ? data.get("content") : data;
                 if (contentNode.isArray()) {
                     List<CoffeeProductDto> list = new ArrayList<>();
                     for (JsonNode item : contentNode) {
                         CoffeeProductDto p = objectMapper.treeToValue(item, CoffeeProductDto.class);
-                        if (p.getPrice() == null && p.getUnitPrice() != null) {
-                            p.setPrice(p.getUnitPrice());
-                        }
+                        normalizePrice(p);
                         list.add(p);
                     }
                     return list;
@@ -119,28 +152,21 @@ public class BackendApiClient {
     }
 
     /**
-     * Busca un café por su código SKU.
+     * Busca un producto por su código SKU.
      */
     public Optional<CoffeeProductDto> getProductBySku(String sku) {
         if (sku == null || sku.isBlank()) return Optional.empty();
         String cleanSku = sku.trim().toUpperCase();
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/products/sku/" + cleanSku))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            String encodedSku = URLEncoder.encode(cleanSku, StandardCharsets.UTF_8);
+            HttpRequest req = newRequestBuilder("/api/v1/products/sku/" + encodedSku, token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                CoffeeProductDto p = objectMapper.readValue(resp.body(), CoffeeProductDto.class);
-                if (p.getPrice() == null && p.getUnitPrice() != null) {
-                    p.setPrice(p.getUnitPrice());
-                }
+                JsonNode data = unwrapDataNode(resp.body());
+                CoffeeProductDto p = objectMapper.treeToValue(data, CoffeeProductDto.class);
+                normalizePrice(p);
                 return Optional.of(p);
             }
         } catch (Exception e) {
@@ -158,8 +184,10 @@ public class BackendApiClient {
     public CoffeeProductDto createProduct(CoffeeProductDto dto) {
         try {
             String token = ensureToken();
-            BigDecimal finalPrice = dto.getPrice() != null ? dto.getPrice() : (dto.getUnitPrice() != null ? dto.getUnitPrice() : BigDecimal.valueOf(18.00));
-            
+            BigDecimal finalPrice = dto.getPrice() != null
+                    ? dto.getPrice()
+                    : (dto.getUnitPrice() != null ? dto.getUnitPrice() : BigDecimal.valueOf(18.00));
+
             Map<String, Object> reqBody = new LinkedHashMap<>();
             reqBody.put("sku", dto.getSku());
             reqBody.put("name", dto.getName());
@@ -172,62 +200,52 @@ public class BackendApiClient {
             reqBody.put("active", true);
 
             String body = objectMapper.writeValueAsString(reqBody);
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/products"))
+            HttpRequest req = newRequestBuilder("/api/v1/products", token)
                     .header("Content-Type", "application/json")
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .POST(HttpRequest.BodyPublishers.ofString(body));
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
 
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() == 200 || resp.statusCode() == 201) {
-                CoffeeProductDto created = objectMapper.readValue(resp.body(), CoffeeProductDto.class);
-                if (created.getPrice() == null && created.getUnitPrice() != null) {
-                    created.setPrice(created.getUnitPrice());
-                }
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
+            if ((resp.statusCode() == 200 || resp.statusCode() == 201) && resp.body() != null) {
+                JsonNode data = unwrapDataNode(resp.body());
+                CoffeeProductDto created = objectMapper.treeToValue(data, CoffeeProductDto.class);
+                normalizePrice(created);
                 return created;
-            } else {
-                log.warn("Backend retornó HTTP {} al crear producto: {}", resp.statusCode(), resp.body());
             }
+            log.warn("Backend retornó HTTP {} al crear producto: {}", resp.statusCode(), resp.body());
         } catch (Exception e) {
             log.warn("Error creando producto en backend (registrando en respaldo local): {}", e.getMessage());
         }
 
-        // Respaldo local
         long nextId = fallbackProducts.size() + 10L;
         dto.setId(nextId);
-        if (dto.getPrice() == null && dto.getUnitPrice() != null) {
-            dto.setPrice(dto.getUnitPrice());
-        }
+        normalizePrice(dto);
         fallbackProducts.add(dto);
         return dto;
     }
 
     /**
-     * Ajusta el stock de un producto.
+     * Ajusta el stock de un producto alineado con ProductStockUpdateDto (quantity + operation).
      */
     public boolean updateStock(Long productId, int quantity, String movementType) {
         try {
             String token = ensureToken();
+            String normalizedType = movementType != null ? movementType.trim().toUpperCase(Locale.ROOT) : "ADD";
+            String operation = ("EGRESO".equals(normalizedType) || "REDUCE".equals(normalizedType)) ? "REDUCE" : "ADD";
+
             Map<String, Object> bodyMap = Map.of(
-                    "quantity", quantity,
-                    "movementType", movementType,
-                    "reason", "Ajuste desde Servidor MCP"
+                    "quantity", Math.max(1, Math.abs(quantity)),
+                    "operation", operation
             );
             String body = objectMapper.writeValueAsString(bodyMap);
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/products/" + productId + "/stock"))
+            HttpRequest req = newRequestBuilder("/api/v1/products/" + productId + "/stock", token)
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+                    .build();
 
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             return resp.statusCode() == 200;
         } catch (Exception e) {
             log.warn("Error ajustando stock en backend: {}", e.getMessage());
@@ -241,20 +259,18 @@ public class BackendApiClient {
     public List<CoffeeProductDto> getLowStockProducts(int threshold) {
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/products/low-stock?threshold=" + threshold))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            HttpRequest req = newRequestBuilder("/api/v1/products/low-stock?threshold=" + threshold, token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                List<CoffeeProductDto> list = objectMapper.readValue(resp.body(), new TypeReference<>() {});
-                if (list != null && !list.isEmpty()) {
-                    return list;
+                JsonNode data = unwrapDataNode(resp.body());
+                JsonNode items = data.has("content") ? data.get("content") : data;
+                if (items.isArray()) {
+                    List<CoffeeProductDto> list = objectMapper.convertValue(items, new TypeReference<>() {});
+                    if (list != null) {
+                        list.forEach(this::normalizePrice);
+                        return list;
+                    }
                 }
             }
         } catch (Exception e) {
@@ -274,47 +290,19 @@ public class BackendApiClient {
         String cleanNum = orderNumber.trim().toUpperCase();
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/orders/number/" + cleanNum))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            String encoded = URLEncoder.encode(cleanNum, StandardCharsets.UTF_8);
+            HttpRequest req = newRequestBuilder("/api/v1/orders/number/" + encoded, token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                Map<String, Object> map = objectMapper.readValue(resp.body(), new TypeReference<>() {});
-                return Optional.of(map);
+                JsonNode data = unwrapDataNode(resp.body());
+                if (data.isObject()) {
+                    Map<String, Object> map = objectMapper.convertValue(data, new TypeReference<>() {});
+                    return Optional.of(map);
+                }
             }
         } catch (Exception e) {
             log.warn("Orden {} no encontrada en backend: {}", cleanNum, e.getMessage());
-        }
-
-        // Mock fallback
-        if (cleanNum.contains("0001")) {
-            return Optional.of(Map.of(
-                    "id", 101,
-                    "orderNumber", cleanNum,
-                    "customerName", "Carlos Mendoza",
-                    "customerEmail", "carlos.mendoza@email.com",
-                    "status", "DELIVERED",
-                    "totalAmount", 37.00,
-                    "itemCount", 2,
-                    "itemsSummary", List.of("2x Café Colombia Huila Supremo")
-            ));
-        } else if (cleanNum.contains("0002")) {
-            return Optional.of(Map.of(
-                    "id", 102,
-                    "orderNumber", cleanNum,
-                    "customerName", "Valentina Gómez",
-                    "customerEmail", "valentina.gomez@email.com",
-                    "status", "PREPARING",
-                    "totalAmount", 24.00,
-                    "itemCount", 1,
-                    "itemsSummary", List.of("1x Café Etiopía Yirgacheffe")
-            ));
         }
         return Optional.empty();
     }
@@ -325,20 +313,14 @@ public class BackendApiClient {
     public List<Map<String, Object>> getAllOrders(String status) {
         try {
             String token = ensureToken();
-            String uri = baseUrl + "/api/v1/orders?page=0&size=20" + (status != null && !status.isBlank() ? "&status=" + status.toUpperCase() : "");
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(uri))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            String uri = "/api/v1/orders?page=0&size=20"
+                    + (status != null && !status.isBlank() ? "&status=" + URLEncoder.encode(status.toUpperCase(), StandardCharsets.UTF_8) : "");
+            HttpRequest req = newRequestBuilder(uri, token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                JsonNode root = objectMapper.readTree(resp.body());
-                JsonNode content = root.has("content") ? root.get("content") : root;
+                JsonNode data = unwrapDataNode(resp.body());
+                JsonNode content = data.has("content") ? data.get("content") : data;
                 if (content.isArray()) {
                     return objectMapper.convertValue(content, new TypeReference<>() {});
                 }
@@ -346,11 +328,7 @@ public class BackendApiClient {
         } catch (Exception e) {
             log.warn("Error listando órdenes en backend: {}", e.getMessage());
         }
-
-        return List.of(
-                Map.of("orderNumber", "ORD-2026-0001", "customerName", "Carlos Mendoza", "status", "DELIVERED", "totalAmount", 37.00),
-                Map.of("orderNumber", "ORD-2026-0002", "customerName", "Valentina Gómez", "status", "PREPARING", "totalAmount", 24.00)
-        );
+        return Collections.emptyList();
     }
 
     /**
@@ -361,16 +339,13 @@ public class BackendApiClient {
             String token = ensureToken();
             Map<String, String> bodyMap = Map.of("status", newStatus.toUpperCase());
             String body = objectMapper.writeValueAsString(bodyMap);
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/orders/" + orderId + "/status"))
+            HttpRequest req = newRequestBuilder("/api/v1/orders/" + orderId + "/status", token)
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .method("PATCH", HttpRequest.BodyPublishers.ofString(body));
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+                    .build();
 
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             return resp.statusCode() == 200;
         } catch (Exception e) {
             log.warn("Error actualizando estado de orden: {}", e.getMessage());
@@ -386,47 +361,42 @@ public class BackendApiClient {
         String cleanEmail = email.trim().toLowerCase();
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/customers/email/" + cleanEmail))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            String encoded = URLEncoder.encode(cleanEmail, StandardCharsets.UTF_8);
+            HttpRequest req = newRequestBuilder("/api/v1/customers/email/" + encoded, token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                Map<String, Object> map = objectMapper.readValue(resp.body(), new TypeReference<>() {});
-                return Optional.of(map);
+                JsonNode data = unwrapDataNode(resp.body());
+                if (data.isObject()) {
+                    Map<String, Object> map = objectMapper.convertValue(data, new TypeReference<>() {});
+                    return Optional.of(map);
+                }
             }
         } catch (Exception e) {
             log.warn("Cliente con email {} no encontrado en backend: {}", cleanEmail, e.getMessage());
         }
-
-        // Mock fallback
-        if (cleanEmail.contains("carlos")) {
-            return Optional.of(Map.of(
-                    "email", cleanEmail,
-                    "firstName", "Carlos",
-                    "lastName", "Mendoza",
-                    "phone", "+593 99 123 4567",
-                    "loyaltyTier", "ORO",
-                    "loyaltyPoints", 340,
-                    "active", true
-            ));
-        } else if (cleanEmail.contains("elena") || cleanEmail.contains("valen")) {
-            return Optional.of(Map.of(
-                    "email", cleanEmail,
-                    "firstName", "Elena",
-                    "lastName", "Rostova",
-                    "phone", "+593 98 765 4321",
-                    "loyaltyTier", "PLATINO",
-                    "loyaltyPoints", 850,
-                    "active", true
-            ));
-        }
         return Optional.empty();
+    }
+
+    /**
+     * Lista los baristas registrados desde el backend (requiere rol operativo con STAFF_BARISTA_MANAGE).
+     */
+    public List<Map<String, Object>> getBaristas() {
+        try {
+            String token = ensureToken();
+            HttpRequest req = newRequestBuilder("/api/v1/users/baristas", token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
+            if (resp.statusCode() == 200 && resp.body() != null) {
+                JsonNode data = unwrapDataNode(resp.body());
+                if (data.isArray()) {
+                    return objectMapper.convertValue(data, new TypeReference<>() {});
+                }
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo consultar listado de baristas en backend: {}", e.getMessage());
+        }
+        return Collections.emptyList();
     }
 
     /**
@@ -435,30 +405,19 @@ public class BackendApiClient {
     public Map<String, Object> getDashboardMetrics() {
         try {
             String token = ensureToken();
-            HttpRequest.Builder b = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/v1/dashboard/metrics"))
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET();
-            if (token != null) {
-                b.header("Authorization", "Bearer " + token);
-            }
-
-            HttpResponse<String> resp = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+            HttpRequest req = newRequestBuilder("/api/v1/dashboard/metrics", token).GET().build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            resetTokenIfUnauthorized(resp.statusCode());
             if (resp.statusCode() == 200 && resp.body() != null) {
-                return objectMapper.readValue(resp.body(), new TypeReference<>() {});
+                JsonNode data = unwrapDataNode(resp.body());
+                if (data.isObject()) {
+                    return objectMapper.convertValue(data, new TypeReference<>() {});
+                }
             }
         } catch (Exception e) {
             log.warn("Error consultando métricas de dashboard en backend: {}", e.getMessage());
         }
-
-        return Map.of(
-                "totalSalesRevenue", new BigDecimal("28450.75"),
-                "totalOrdersProcessed", 142,
-                "newCustomersThisWeek", 27,
-                "criticalStockCount", 2,
-                "status", "HEALTHY"
-        );
+        return Collections.emptyMap();
     }
 
     /**
@@ -466,8 +425,7 @@ public class BackendApiClient {
      */
     public boolean checkHealth() {
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/v3/api-docs"))
+            HttpRequest req = newRequestBuilder("/v3/api-docs", null)
                     .timeout(Duration.ofSeconds(3))
                     .GET()
                     .build();
@@ -475,6 +433,12 @@ public class BackendApiClient {
             return resp.statusCode() == 200;
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    private void normalizePrice(CoffeeProductDto dto) {
+        if (dto != null && dto.getPrice() == null && dto.getUnitPrice() != null) {
+            dto.setPrice(dto.getUnitPrice());
         }
     }
 }

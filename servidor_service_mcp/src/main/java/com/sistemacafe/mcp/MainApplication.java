@@ -26,7 +26,7 @@ public class MainApplication {
 
     /**
      * Registro central de Tools para el protocolo MCP (Spring AI).
-     * Registra las 25 tools implementadas en los 5 servicios especializados.
+     * Registra las 27 tools implementadas en los 6 servicios especializados.
      */
     @Bean
     public List<ToolCallback> mcpTools(
@@ -34,7 +34,8 @@ public class MainApplication {
             InventoryTools inventoryTools,
             OrderTools orderTools,
             CustomerLoyaltyTools customerLoyaltyTools,
-            BaristaExtractionTools baristaExtractionTools) {
+            BaristaExtractionTools baristaExtractionTools,
+            BusinessOrganizationTools businessOrganizationTools) {
         
         return Arrays.asList(
             MethodToolCallbackProvider.builder()
@@ -43,7 +44,8 @@ public class MainApplication {
                     inventoryTools,
                     orderTools,
                     customerLoyaltyTools,
-                    baristaExtractionTools
+                    baristaExtractionTools,
+                    businessOrganizationTools
                 )
                 .build()
                 .getToolCallbacks()

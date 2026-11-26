@@ -3,6 +3,7 @@ package com.sistemacafe.mcp.controller;
 import com.sistemacafe.mcp.tools.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
@@ -11,20 +12,23 @@ import java.util.*;
 
 /**
  * CONTROLADOR REST Y PUENTE HTTP PARA HERRAMIENTAS MCP
- * Permite invocar las 25 herramientas directamente vía HTTP JSON-RPC
- * además del transporte SSE nativo de Spring AI.
+ * Permite invocar las 27 herramientas directamente vía HTTP JSON-RPC
+ * además del transporte SSE nativo de Spring AI, propagando X-Correlation-Id.
  */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "*", exposedHeaders = "X-Correlation-Id")
 public class ToolRestController {
+
+    private static final String TRACE_KEY = "traceId";
 
     private final CatalogTools catalogTools;
     private final InventoryTools inventoryTools;
     private final OrderTools orderTools;
     private final CustomerLoyaltyTools customerLoyaltyTools;
     private final BaristaExtractionTools baristaExtractionTools;
+    private final BusinessOrganizationTools businessOrganizationTools;
 
     @GetMapping("/healthz")
     public Mono<ResponseEntity<Map<String, Object>>> health() {
@@ -32,7 +36,7 @@ public class ToolRestController {
                 "status", "UP",
                 "service", "servidor-service-mcp",
                 "version", "1.0.0",
-                "toolCount", 25,
+                "toolCount", 27,
                 "transport", "SSE (/mcp/sse) + HTTP Bridge (/api/tools/call)"
         )));
     }
@@ -76,6 +80,10 @@ public class ToolRestController {
         tools.add(toolMeta("formular_blend_cafe", "Formulación de mezclas de orígenes para espresso, bebidas con leche o cold brew."));
         tools.add(toolMeta("diagnosticar_salud_sistema", "Diagnóstico integral del servidor MCP y conectividad con el backend."));
 
+        // Business Knowledge & Organization Tools (2)
+        tools.add(toolMeta("consultar_info_negocio", "Consulta información pública verificada de Sistema Café: historia, sucursales, horarios, pagos, políticas, lealtad y contacto."));
+        tools.add(toolMeta("consultar_estructura_organizacional", "Consulta la estructura organizacional filtrada estrictamente por el rol del solicitante."));
+
         return Mono.just(ResponseEntity.ok(Map.of(
                 "totalTools", tools.size(),
                 "tools", tools
@@ -83,36 +91,55 @@ public class ToolRestController {
     }
 
     @PostMapping("/api/tools/call")
-    public Mono<ResponseEntity<Map<String, Object>>> executeTool(@RequestBody Map<String, Object> request) {
+    public Mono<ResponseEntity<Map<String, Object>>> executeTool(
+            @RequestHeader(value = "X-Correlation-Id", required = false) String incomingCorrelationId,
+            @RequestBody Map<String, Object> request) {
         String toolName = (String) request.get("name");
         @SuppressWarnings("unchecked")
         Map<String, Object> args = request.containsKey("arguments") && request.get("arguments") instanceof Map<?, ?>
                 ? (Map<String, Object>) request.get("arguments")
                 : Collections.emptyMap();
 
+        String traceId = (incomingCorrelationId != null && !incomingCorrelationId.isBlank())
+                ? incomingCorrelationId.trim()
+                : UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+
         if (toolName == null || toolName.isBlank()) {
-            return Mono.just(ResponseEntity.badRequest().body(Map.of("error", "El campo 'name' es obligatorio")));
+            return Mono.just(ResponseEntity.badRequest()
+                    .header("X-Correlation-Id", traceId)
+                    .body(Map.of("error", "El campo 'name' es obligatorio", "traceId", traceId)));
         }
 
-        log.info("Invocando tool MCP: {} con argumentos: {}", toolName, args);
+        log.info("[traceId={}] Invocando tool MCP: {} con argumentos: {}", traceId, toolName, args);
 
         return Mono.fromCallable(() -> {
-            Object result = dispatchTool(toolName, args);
-            Map<String, Object> response = new LinkedHashMap<>();
-            response.put("status", "SUCCESS");
-            response.put("tool", toolName);
-            response.put("result", result);
-            response.put("structured_content", result);
-            return ResponseEntity.ok(response);
+            MDC.put(TRACE_KEY, traceId);
+            try {
+                Object result = dispatchTool(toolName, args);
+                Map<String, Object> response = new LinkedHashMap<>();
+                response.put("status", "SUCCESS");
+                response.put("tool", toolName);
+                response.put("traceId", traceId);
+                response.put("result", result);
+                response.put("structured_content", result);
+                return ResponseEntity.ok()
+                        .header("X-Correlation-Id", traceId)
+                        .body(response);
+            } finally {
+                MDC.remove(TRACE_KEY);
+            }
         })
         .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic())
         .onErrorResume(e -> {
-            log.error("Error ejecutando tool {}: {}", toolName, e.getMessage(), e);
-            return Mono.just(ResponseEntity.internalServerError().body(Map.of(
-                    "status", "ERROR",
-                    "tool", toolName,
-                    "error", e.getMessage()
-            )));
+            log.error("[traceId={}] Error ejecutando tool {}: {}", traceId, toolName, e.getMessage(), e);
+            return Mono.just(ResponseEntity.internalServerError()
+                    .header("X-Correlation-Id", traceId)
+                    .body(Map.of(
+                            "status", "ERROR",
+                            "tool", toolName,
+                            "traceId", traceId,
+                            "error", e.getMessage() != null ? e.getMessage() : "Error interno ejecutando herramienta"
+                    )));
         });
     }
 
@@ -192,6 +219,14 @@ public class ToolRestController {
                     getStr(args, "perfilDeseado", "intensity_preference", "profile")
             );
             case "diagnosticar_salud_sistema", "check_system_health" -> baristaExtractionTools.diagnosticarSaludSistema();
+
+            // Business Knowledge & Organization Tools
+            case "consultar_info_negocio", "get_business_info" -> businessOrganizationTools.consultarInfoNegocio(
+                    getStr(args, "tema", "topic")
+            );
+            case "consultar_estructura_organizacional", "get_organizational_structure" -> businessOrganizationTools.consultarEstructuraOrganizacional(
+                    getStr(args, "rolUsuario", "user_role", "role")
+            );
 
             default -> throw new IllegalArgumentException("Herramienta no reconocida en el Servidor MCP: " + name);
         };

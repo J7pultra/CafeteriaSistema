@@ -45,9 +45,14 @@ class CoffeeMCPClient:
             })
         return result
 
-    async def call_tool(self, name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    async def call_tool(
+        self,
+        name: str,
+        arguments: Dict[str, Any],
+        trace_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
-        Execute an MCP tool by name with arguments.
+        Execute an MCP tool by name with arguments, propagating X-Correlation-Id when available.
 
         Returns:
             Dictionary containing 'is_error', 'structured_content', and 'text'.
@@ -56,14 +61,18 @@ class CoffeeMCPClient:
         if self.server_url:
             try:
                 timeout_val = float(os.getenv("MCP_TIMEOUT_SECONDS", "2.0"))
+                headers = {"Content-Type": "application/json"}
+                if trace_id:
+                    headers["X-Correlation-Id"] = trace_id
                 async with httpx.AsyncClient(timeout=timeout_val) as client:
                     resp = await client.post(
                         f"{self.server_url}/api/tools/call",
                         json={"name": name, "arguments": arguments},
+                        headers=headers,
                     )
                     if resp.status_code == 200:
                         return resp.json()
-            except Exception as e:
+            except Exception:
                 # Fallback to local execution if network fails
                 pass
 

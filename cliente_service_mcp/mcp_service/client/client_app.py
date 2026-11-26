@@ -6,6 +6,7 @@ Exposes REST Chat API and orchestrates MCP tool calls to the remote MCP Server.
 import json
 import logging
 import os
+import uuid
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.routing import Route
@@ -24,13 +25,17 @@ chatbot_agent = CoffeeChatbotAgent(mcp_client=mcp_client)
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Correlation-Id",
+    "Access-Control-Expose-Headers": "X-Correlation-Id",
 }
 
 
 async def chat_handler(request):
     if request.method == "OPTIONS":
         return JSONResponse({}, headers=CORS_HEADERS)
+
+    trace_id = (request.headers.get("x-correlation-id") or uuid.uuid4().hex[:16]).strip()
+    response_headers = {**CORS_HEADERS, "X-Correlation-Id": trace_id}
 
     try:
         # Zero-Trust Identity: Authenticate Bearer JWT token from HTTP Authorization header
@@ -46,9 +51,10 @@ async def chat_handler(request):
                     "blockedByShield": True,
                     "riskLevel": "SUSPICIOUS",
                     "riskScore": 40,
+                    "traceId": trace_id,
                 },
                 status_code=401,
-                headers=CORS_HEADERS,
+                headers=response_headers,
             )
 
         raw_body = await request.body()
@@ -57,7 +63,7 @@ async def chat_handler(request):
         except UnicodeDecodeError:
             decoded = raw_body.decode("latin-1", errors="replace")
         body = json.loads(decoded) if decoded.strip() else {}
-        
+
         # User message and real-time cart state from React
         user_msg = body.get("message", "")
         current_cart = body.get("current_cart", [])
@@ -67,6 +73,7 @@ async def chat_handler(request):
             client_id=client_id,
             user_role=user_role,
             current_cart=current_cart,
+            trace_id=trace_id,
         )
 
         return JSONResponse(
@@ -84,11 +91,12 @@ async def chat_handler(request):
                 "riskScore": res.risk_score,
                 "blockedByShield": res.blocked_by_shield,
                 "auditNotes": res.audit_notes,
+                "traceId": trace_id,
             },
-            headers=CORS_HEADERS,
+            headers=response_headers,
         )
     except Exception as exc:
-        logger.error(f"Chat error: {exc}", exc_info=True)
+        logger.error("[traceId=%s] Chat error: %s", trace_id, exc, exc_info=True)
         return JSONResponse(
             {
                 "reply": f"Disculpa, ocurrió un error interno procesando la consulta: {str(exc)}",
@@ -96,9 +104,10 @@ async def chat_handler(request):
                 "blockedByShield": False,
                 "riskLevel": "SAFE",
                 "riskScore": 0,
+                "traceId": trace_id,
             },
             status_code=500,
-            headers=CORS_HEADERS,
+            headers=response_headers,
         )
 
 
