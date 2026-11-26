@@ -16,9 +16,9 @@
 ---
 
 ## Resumen de Avance Global
-- **Avance total:** `75.0%` (`6 / 8` bloques completados)
-- **Bloque actual en curso:** Bloque 6 completado — esperando confirmación para iniciar Bloque 7 (`@DevOps`: Estandarización de `.env`, Puertos y Documentación Técnica)
-- **Estado:** Bloque 6 finalizado y verificado
+- **Avance total:** `87.5%` (`7 / 8` bloques completados)
+- **Bloque actual en curso:** Bloque 7 completado — esperando confirmación para iniciar Bloque 8 (`@DevOps` + Verificación Integral: Pruebas y Despliegue Docker)
+- **Estado:** Bloque 7 finalizado y verificado
 
 ---
 
@@ -109,12 +109,14 @@
 ---
 
 ### Bloque 7 (`@DevOps`): Estandarización de `.env`, Puertos y Documentación Técnica
-- [ ] Unificar puertos (`backend: 8088`, `frontend: 3000`, `cliente_service_mcp: 8000`, `servidor_service_mcp: 8001`) y corregir `PORT_MCP=7206` y menciones a `FastAPI` en `README.md` y `.env.example`
-- [ ] Crear/documentar `.env.example` en raíz, `backend/`, `frontend/`, `cliente_service_mcp/` y `servidor_service_mcp/`
-- [ ] Verificar `.gitignore` (`.env`, `guia-sustentacion-local.md`) y cero secretos hardcodeados
+- [x] Unificar puertos (`backend: 8088`, `frontend: 3000`, `cliente_service_mcp: 8000`, `servidor_service_mcp: 8001`) y corregir `PORT_MCP=7206` y menciones a `FastAPI` en `README.md` y `.env.example`
+- [x] Crear/documentar `.env.example` en raíz, `backend/`, `frontend/`, `cliente_service_mcp/` y `servidor_service_mcp/`
+- [x] Verificar `.gitignore` (`.env`, `guia-sustentacion-local.md`) y cero secretos hardcodeados
 
 #### Bitácora Bloque 7
-- *Pendiente de ejecución.*
+- **Archivos creados:** `backend/.env.example`, `frontend/.env.example`, `cliente_service_mcp/.env.example`.
+- **Archivos modificados:** `.env.example`, `servidor_service_mcp/.env.example`, `docker-compose.yml`, `servidor_service_mcp/src/main/resources/application.properties`, `.gitignore`, `README.md`, `servidor_service_mcp/README.md`.
+- **Resultado de verificación:** `docker compose config --quiet` aprobado (`DOCKER_COMPOSE_CONFIG_OK`); `git check-ignore` validado para `.env`, `backend/.env`, `frontend/.env`, `cliente_service_mcp/.env`, `servidor_service_mcp/.env` y `guia-sustentacion-local.md`; búsqueda en archivos versionados sin referencias activas a `7206` o `FastAPI`.
 
 ---
 

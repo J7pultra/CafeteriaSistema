@@ -7,17 +7,17 @@ services:
     container_name: coffee-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: sistemacafe
-      POSTGRES_USER: coffeeuser
-      POSTGRES_PASSWORD: coffeepassword
+      POSTGRES_DB: ${POSTGRES_DB:-sistemacafe}
+      POSTGRES_USER: ${POSTGRES_USER:-coffeeuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffeepassword}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - coffee-network
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U coffeeuser -d sistemacafe"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coffeeuser} -d ${POSTGRES_DB:-sistemacafe}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -45,7 +45,7 @@ services:
     networks:
       - coffee-network
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -77,13 +77,13 @@ services:
       - REDIS_PORT=6379
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/sistemacafe
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-sistemacafe}
       - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
-      - SPRING_DATASOURCE_USERNAME=coffeeuser
-      - SPRING_DATASOURCE_PASSWORD=coffeepassword
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-coffeeuser}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-coffeepassword}
       - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.PostgreSQLDialect
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-      - JWT_SECRET=${JWT_SECRET:-c2VjdXJlX2hlYXJ0X29mX2NvZmZlZV9lbnRlcnByaXNlXzUxMmtleV9zdXByZW1lXzIwMjY=}
+      - JWT_SECRET=${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       - JWT_EXPIRATION_MS=86400000
       - JWT_REFRESH_EXPIRATION_MS=604800000
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
@@ -126,14 +126,15 @@ services:
     container_name: coffee-mcp-server
     restart: unless-stopped
     environment:
-      - PORT_MCP=8001
+      - MCP_SERVER_PORT=${MCP_SERVER_PORT:-8001}
+      - PORT_MCP=${MCP_SERVER_PORT:-8001}
       - BACKEND_BASE_URL=http://backend:8080
       - BACKEND_AUTH_USER=${ADMIN_USERNAME:-admin}
       - BACKEND_AUTH_PASS=${ADMIN_PASSWORD:-admin123}
     networks:
       - coffee-network
     ports:
-      - "8001:8001"
+      - "${MCP_SERVER_PORT:-8001}:8001"
     depends_on:
       backend:
         condition: service_healthy
@@ -170,14 +171,18 @@ services:
       - BACKEND_BASE_URL=http://backend:8080
       - SERVER_NAME=coffee-enterprise-mcp-client
       - ENVIRONMENT=production
-      - PORT=8000
+      - PORT=${MCP_CLIENT_PORT:-8000}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - JWT_SECRET=${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-lite-latest}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
     networks:
       - coffee-network
     ports:
-      - "8000:8000"
+      - "${MCP_CLIENT_PORT:-8000}:8000"
     depends_on:
       mcp-server:
         condition: service_healthy

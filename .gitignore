@@ -4,6 +4,11 @@
 
 # Environment variables & secrets
 .env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
 *.env.local
 *.env.production
 
