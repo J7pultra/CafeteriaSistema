@@ -168,3 +168,189 @@ async def test_chatbot_rejects_off_topic_queries_by_role(agent):
     res_joke = await agent.process_message("Dame un chiste", client_id="offtopic_joke", user_role="ROLE_CUSTOMER")
     assert res_joke.tool_used is None
     assert "no puedo responder" in res_joke.reply.lower()
+
+
+@pytest.mark.asyncio
+async def test_create_coffee_product_sends_stockQuantity_and_normalizes_category():
+    from unittest.mock import AsyncMock
+    from mcp_service.client.gemini_service import _execute_single_tool
+
+    captured_payloads = []
+
+    class FakeBackend:
+        async def create_product(self, payload, trace_id=None):
+            captured_payloads.append(payload)
+            return {"id": 42, **payload}
+
+    res = await _execute_single_tool(
+        {
+            "name": "create_coffee_product",
+            "args": {
+                "name": "Empanada de queso",
+                "category": "REPOSTERÍA",
+                "price": 1.0,
+                "stock": 50,
+            },
+        },
+        user_role="ROLE_ADMIN",
+        client_id="admin",
+        live_products=[],
+        product_map_by_id={},
+        mcp_client=None,
+        pending_action_store=None,
+        backend_client=FakeBackend(),
+        trace_id="test-create-1",
+        user_claims=None,
+    )
+
+    assert len(captured_payloads) == 1
+    sent = captured_payloads[0]
+    assert sent["name"] == "Empanada de queso"
+    assert sent["category"] == "REPOSTERIA"
+    assert sent["stockQuantity"] == 50
+    assert sent["unitPrice"] == pytest.approx(1.0)
+    assert res["response"]["status"] == "SUCCESS"
+    assert res["tool_results"][0]["success"] is True
+
+    class FailingBackend:
+        create_product = AsyncMock(side_effect=RuntimeError("Error HTTP 400: validación"))
+
+    err_res = await _execute_single_tool(
+        {
+            "name": "create_coffee_product",
+            "args": {"name": "Empanada", "price": 1.0, "stock": 50},
+        },
+        user_role="ROLE_ADMIN",
+        client_id="admin",
+        live_products=[],
+        product_map_by_id={},
+        mcp_client=None,
+        pending_action_store=None,
+        backend_client=FailingBackend(),
+        trace_id="test-create-err",
+        user_claims=None,
+    )
+    assert err_res["response"]["status"] == "ERROR"
+    assert err_res["tool_results"][0]["success"] is False
+
+
+@pytest.mark.asyncio
+async def test_fast_path_admin_sales_summary_and_customers_count():
+    from unittest.mock import AsyncMock, patch
+    from mcp_service.client.fast_path import try_fast_path
+
+    class FakeBackend:
+        get_dashboard_metrics = AsyncMock(return_value={
+            "totalRevenue": 150.08,
+            "totalRevenueWeek": 11.76,
+            "totalOrders": 8,
+            "activeOrders": 5,
+            "topSellingProducts": [{"productName": "Cappuccino Clásico", "quantitySold": 26}],
+        })
+        get_all_customers = AsyncMock(return_value=[
+            {"firstName": "Carlos", "lastName": "Mendoza"},
+            {"firstName": "Lucía", "lastName": "Vega"},
+        ])
+
+    async def empty_catalog():
+        return []
+
+    with patch("mcp_service.client.fast_path.tool_cache.aget_tool_result", AsyncMock(return_value=None)), \
+         patch("mcp_service.client.fast_path.tool_cache.aset_tool_result", AsyncMock(return_value=True)):
+        sales_res = await try_fast_path(
+            user_prompt="Resumen de ventas",
+            user_role="ROLE_ADMIN",
+            client_id="admin",
+            current_cart=[],
+            mcp_client=None,
+            backend_client=FakeBackend(),
+            catalog_fetcher=empty_catalog,
+            trace_id="fp-sales-1",
+        )
+        assert sales_res is not None
+        assert sales_res.tool_used == "get_sales_metrics"
+        assert "$150.08" in sales_res.reply
+        assert "Cappuccino Clásico" in sales_res.reply
+
+        cust_res = await try_fast_path(
+            user_prompt="Clientes registrados",
+            user_role="ROLE_ADMIN",
+            client_id="admin",
+            current_cart=[],
+            mcp_client=None,
+            backend_client=FakeBackend(),
+            catalog_fetcher=empty_catalog,
+            trace_id="fp-cust-1",
+        )
+        assert cust_res is not None
+        assert cust_res.tool_used == "list_customers"
+        assert "2 clientes registrados" in cust_res.reply
+
+        # Strictly denies customer role
+        denied_res = await try_fast_path(
+            user_prompt="Resumen de ventas",
+            user_role="ROLE_CUSTOMER",
+            client_id="cliente_1",
+            current_cart=[],
+            mcp_client=None,
+            backend_client=FakeBackend(),
+            catalog_fetcher=empty_catalog,
+            trace_id="fp-sales-denied",
+        )
+        assert denied_res is not None
+        assert denied_res.tool_results[0]["error"] == "PERMISSION_DENIED"
+
+
+def test_context_router_prioritizes_catalog_admin_for_delete_and_create():
+    """Verifica que comandos CRUD administrativos ('elimina...', 'agrega un nuevo producto... stock') incluyan herramientas admin."""
+    from mcp_service.client.context_router import route_context
+
+    del_plan = route_context("Elimina todo el producto de empanada de queso, ya no vendemos", "ROLE_ADMIN")
+    del_tools = {t["name"] for t in del_plan.tools}
+    assert "deactivate_coffee_product" in del_tools
+    assert del_plan.domain == "CATALOG_ADMIN"
+
+    short_del_plan = route_context("elimina dije", "ROLE_ADMIN")
+    assert "deactivate_coffee_product" in {t["name"] for t in short_del_plan.tools}
+
+    create_plan = route_context(
+        "Agrega un nuevo producto que se llame Empanada de queso, que el precio sea 1 dolar y que de stock tengamos 50",
+        "ROLE_ADMIN",
+    )
+    create_tools = {t["name"] for t in create_plan.tools}
+    assert create_plan.domain == "CATALOG_ADMIN"
+    assert "create_coffee_product" in create_tools
+    assert "deactivate_coffee_product" in create_tools
+
+
+@pytest.mark.asyncio
+async def test_chat_reset_endpoint_clears_redis_history():
+    """Verifica que POST /api/chat/reset limpie memoria Redis DB 0 y acciones 2FA pendientes con JWT válido."""
+    import time
+    from unittest.mock import patch
+    import httpx
+    import jwt
+    from mcp_service.client import client_app
+    from mcp_service.security.jwt_auth import get_jwt_signing_key
+
+    token = jwt.encode(
+        {"sub": "admin_reset_test", "roles": ["ROLE_ADMIN"], "exp": int(time.time()) + 3600},
+        get_jwt_signing_key(),
+        algorithm="HS256",
+    )
+    with patch.object(client_app.conversation_memory, "clear") as mock_clear, \
+         patch.object(client_app.pending_action_store, "clear_pending_action") as mock_clear_pending, \
+         patch.object(client_app.tool_cache, "bump_catalog_version") as mock_bump:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=client_app.app),
+            base_url="http://testserver",
+        ) as client:
+            res = await client.post(
+                "/api/chat/reset",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert res.status_code == 200
+            assert res.json()["status"] == "reset"
+            mock_clear.assert_called_once_with("admin_reset_test")
+            mock_clear_pending.assert_called_once_with("admin_reset_test")
+            mock_bump.assert_called_once()

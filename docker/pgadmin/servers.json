@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Sistema Café (PostgreSQL 16)",
+      "Group": "Sistema Café Enterprise",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "sistemacafe",
+      "Username": "coffeeuser",
+      "SSLMode": "prefer"
+    }
+  }
+}

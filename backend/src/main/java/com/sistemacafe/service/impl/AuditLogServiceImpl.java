@@ -37,9 +37,17 @@ public class AuditLogServiceImpl implements AuditLogService {
     private final AuditSanitizer auditSanitizer;
     private final AuditRequestMetadataResolver metadataResolver;
 
+    /**
+     * Registra un evento de auditoría en una transacción independiente ({@code REQUIRES_NEW})
+     * para garantizar trazabilidad incluso si la operación principal falla o hace rollback.
+     *
+     * @param command comando con actor, acción, estados antes/después y metadatos HTTP.
+     * @return DTO del registro de auditoría recién persistido.
+     */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public AuditLogResponseDto recordEvent(AuditEventCommand command) {
+        // Paso 1: Resolver actor e información de petición HTTP activa desde contexto de seguridad/request
         AuditRequestMetadataResolver.ActorMetadata actor = metadataResolver.resolveCurrentActor();
         AuditRequestMetadataResolver.RequestMetadata request = metadataResolver.resolveCurrentRequest();
 
@@ -53,6 +61,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 ? command.getTraceId()
                 : ApiResponse.resolveTraceId();
 
+        // Paso 2: Sanitizar JSONs/detalles (evitar secretos y PII sensible) y truncar a límites de columna SQL
         AuditLog logEntry = AuditLog.builder()
                 .timestamp(Instant.now())
                 .actorUsername(truncate(actorUsername, 80))
@@ -75,6 +84,12 @@ public class AuditLogServiceImpl implements AuditLogService {
         return toResponseDto(auditLogRepository.save(logEntry));
     }
 
+    /**
+     * Registra la ejecución o bloqueo de una herramienta MCP del agente IA como evento {@code AI_TOOL_EXECUTION}.
+     *
+     * @param requestDto datos de herramienta, actor, bloqueo RBAC y resumen de argumentos/resultado.
+     * @return registro persistido en la bitácora de auditoría.
+     */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public AuditLogResponseDto recordAiToolExecution(AiAuditLogRequestDto requestDto) {
@@ -104,6 +119,7 @@ public class AuditLogServiceImpl implements AuditLogService {
         return recordEvent(command);
     }
 
+    /** Consulta paginada de bitácora filtrando dinámicamente por actor, acción, entidad, traceId y rango temporal. */
     @Override
     @Transactional(readOnly = true)
     public Page<AuditLogResponseDto> searchAuditLogs(
@@ -119,6 +135,7 @@ public class AuditLogServiceImpl implements AuditLogService {
         return auditLogRepository.findAll(spec, pageable).map(this::toResponseDto);
     }
 
+    /** Construye predicados JPA Criteria opcionales según los filtros no nulos recibidos. */
     private Specification<AuditLog> buildSearchSpecification(
             String actorUsername,
             AuditActionType actionType,
@@ -152,6 +169,7 @@ public class AuditLogServiceImpl implements AuditLogService {
         };
     }
 
+    /** Proyecta la entidad {@link AuditLog} al DTO público de consulta. */
     private AuditLogResponseDto toResponseDto(AuditLog entity) {
         return AuditLogResponseDto.builder()
                 .id(entity.getId())
@@ -174,10 +192,12 @@ public class AuditLogServiceImpl implements AuditLogService {
                 .build();
     }
 
+    /** Devuelve {@code preferred} si contiene texto útil, o en caso contrario {@code fallback}. */
     private String defaultString(String preferred, String fallback) {
         return StringUtils.hasText(preferred) ? preferred : fallback;
     }
 
+    /** Trunca cadenas largas para ajustarse a las restricciones de longitud en base de datos. */
     private String truncate(String value, int maxLength) {
         if (value == null || value.length() <= maxLength) {
             return value;

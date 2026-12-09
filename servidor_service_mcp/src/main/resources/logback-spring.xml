@@ -1,11 +1,22 @@
+<!--
+  Configuración de Logback para el Servidor MCP (servidor-service-mcp).
+  Define salida simultánea hacia consola (stdout para recolección en contenedores Docker)
+  y hacia archivo rotativo diario comprimido en disco para auditoría operativa.
+-->
 <configuration>
+    <!-- Directorio base de almacenamiento local de bitácoras -->
     <property name="LOG_PATH" value="logs"/>
+    <!-- Ruta del archivo de log activo del servicio MCP -->
     <property name="LOG_FILE" value="${LOG_PATH}/mcp-service.log"/>
+
+    <!-- Appender de consola: incluye fecha, hilo (permite distinguir event loop vs boundedElastic), nivel y clase -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
+
+    <!-- Appender rotativo en disco: archiva diariamente en .log.gz conservando hasta 15 días de historial -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_FILE}</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
@@ -16,6 +27,8 @@
             <pattern>%d{yyyy-MM-dd HH:mm:ss} - %msg%n</pattern>
         </encoder>
     </appender>
+
+    <!-- Nivel raíz INFO: equilibra visibilidad operativa (traceId y tiempos de tool) sin saturar I/O -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>

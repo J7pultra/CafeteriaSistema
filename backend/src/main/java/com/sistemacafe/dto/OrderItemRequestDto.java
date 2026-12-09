@@ -9,6 +9,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada para especificar producto y cantidad de una línea de pedido.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

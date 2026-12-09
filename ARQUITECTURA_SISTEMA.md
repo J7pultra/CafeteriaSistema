@@ -69,6 +69,7 @@ Sistema Café opera como una arquitectura distribuida de **6 contenedores** comu
 | `.gitignore` | Excluye secretos (`.env`, `**/.env`, `.env.*` salvo `.env.example`), compilados, dependencias, artefactos Playwright y `guia-sustentacion-local.md`. |
 | `.dockerignore` | Excluye archivos innecesarios del contexto de build Docker. |
 | `README.md` | Documentación principal del proyecto, arquitectura, puertos, despliegue y comandos de prueba. |
+| `REPORTE_OPTIMIZACION_AGENTE_IA.md` | Reporte técnico y métricas de optimización de latencia del asistente IA (< 1s, caché multinivel Redis, Fast-Path y streaming SSE). |
 | `GITFLOW.md` | Convención de ramas y flujo de commits del repositorio. |
 | `docker/redis/redis.conf` | Configuración de límites de memoria (`256mb`), eviction (`allkeys-lru`) y persistencia RDB + AOF de Redis. |
 | `.github/workflows/ci.yml` | Pipeline CI para compilación y pruebas automatizadas. |

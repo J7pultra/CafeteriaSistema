@@ -5,6 +5,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
 import type { SkillExecutionResponse } from '../types'
 
+/** Estructura tipada de receta calculada por el skill `barista-assistant`. */
 interface RecipeResult {
   method: string
   roastLevel: string
@@ -18,6 +19,10 @@ interface RecipeResult {
   baristaNotes: string
 }
 
+/**
+ * Consola interactiva de Skills especializados para baristas (`/skills-assistant`).
+ * Ejecuta cálculos de extracción (V60, Chemex, Espresso) y recomendaciones de blends con respaldo local determinista.
+ */
 export const SkillsAssistantPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'barista' | 'blend' | 'auditor'>('barista')
   const [loading, setLoading] = useState(false)
@@ -25,14 +30,15 @@ export const SkillsAssistantPage: React.FC = () => {
   const [blendResult, setBlendResult] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // Barista Assistant inputs
+  // Parámetros del formulario de cálculo de extracción para barista
   const [method, setMethod] = useState('V60')
   const [roastLevel, setRoastLevel] = useState('MEDIO')
   const [coffeeGrams, setCoffeeGrams] = useState(18)
 
-  // Blend Recommender inputs
+  // Preferencia sensorial para el recomendador de mezclas
   const [preference, setPreference] = useState('CHOCOLATE_CARAMEL')
 
+  /** Invoca el skill `barista-assistant` con respaldo determinista si el endpoint de skills no responde. */
   const handleCalculateRecipe = async () => {
     setLoading(true)
     setError(null)
@@ -86,6 +92,7 @@ export const SkillsAssistantPage: React.FC = () => {
     }
   }
 
+  /** Solicita al skill `blend-recommender` una formulación sugerida según el perfil elegido. */
   const handleRecommendBlend = async () => {
     setLoading(true)
     setError(null)

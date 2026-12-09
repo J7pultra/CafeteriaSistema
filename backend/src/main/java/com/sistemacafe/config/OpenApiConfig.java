@@ -7,11 +7,23 @@ import io.swagger.v3.oas.models.info.License;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Configuración de documentación interactiva OpenAPI 3 / Swagger UI para la API REST del sistema.
+ *
+ * <p>Expone la metadata descriptiva global (título, versión, contacto y licencia) consumida por
+ * {@code springdoc-openapi} en los endpoints {@code /v3/api-docs} y {@code /swagger-ui.html}.
+ */
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * Define el descriptor principal {@link OpenAPI} publicado en Swagger UI.
+     *
+     * @return instancia configurada de {@link OpenAPI} con información general de la API
+     */
     @Bean
     public OpenAPI coffeeEnterpriseOpenAPI() {
+        // Construir la ficha institucional, versión y licencia mostradas en la portada de Swagger UI.
         return new OpenAPI()
                 .info(new Info()
                         .title("Coffee Enterprise API - Sistema de Gestión y Ventas de Café")

@@ -1,9 +1,7 @@
 """
-JWT Authentication & RBAC Verification for Coffee Enterprise MCP Client.
-Zero-Trust Architecture:
-- Never trust 'role' or 'clientId' supplied in request body.
-- Cryptographically verify the Bearer JWT token against the shared JWT_SECRET.
-- Extract client_id (sub) and roles strictly from verified token claims.
+Módulo de autenticación Zero-Trust y verificación criptográfica JWT (HS256) para el cliente MCP.
+Valida la firma del token emitido por el backend Spring Boot en `client_app.py` e ignora cualquier
+identidad o rol declarado en el cuerpo HTTP para impedir escalamiento de privilegios.
 """
 
 import base64
@@ -14,7 +12,7 @@ import jwt
 
 logger = logging.getLogger("mcp-jwt-auth")
 
-# Secret key matching Spring Boot coffee-backend
+# Secreto HMAC compartido con el backend Spring Boot para verificar tokens HS256
 RAW_JWT_SECRET = os.getenv(
     "JWT_SECRET",
     "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"
@@ -23,10 +21,10 @@ RAW_JWT_SECRET = os.getenv(
 
 def get_jwt_signing_key() -> bytes:
     """
-    Decodes secret key supporting:
-    1. Hexadecimal 64-char string (Spring Boot HexFormat / io.jsonwebtoken Keys.hmacShaKeyFor).
-    2. Base64-encoded string.
-    3. Plain UTF-8 bytes.
+    Resuelve la clave simétrica de firma HS256 a bytes compatibles con Spring Boot JJWT:
+    1. Cadena hexadecimal de 64 caracteres (`HexFormat` / `Keys.hmacShaKeyFor`).
+    2. Secreto codificado en Base64 de al menos 32 bytes.
+    3. Texto UTF-8 plano como último recurso.
     """
     secret = os.getenv("JWT_SECRET", RAW_JWT_SECRET).strip()
     if len(secret) == 64:
@@ -45,8 +43,8 @@ def get_jwt_signing_key() -> bytes:
 
 def normalize_role(roles_claim: Any) -> str:
     """
-    Normalizes roles array or string into primary application role:
-    ROLE_ADMIN, ROLE_BARISTA, or ROLE_CUSTOMER.
+    Normaliza los claims de roles (`roles`, `role` o `authorities`) al rol principal de aplicación.
+    Aplica precedencia estricta de mayor a menor privilegio: `ROLE_ADMIN` > `ROLE_BARISTA` > `ROLE_CUSTOMER`.
     """
     if not roles_claim:
         return "ROLE_CUSTOMER"
@@ -57,7 +55,7 @@ def normalize_role(roles_claim: Any) -> str:
     elif isinstance(roles_claim, (list, tuple, set)):
         roles_list = [str(r) for r in roles_claim]
 
-    # Check hierarchy: ADMIN > BARISTA > CUSTOMER
+    # Jerarquía RBAC: evalúa primero ADMIN y luego BARISTA antes de degradar a CUSTOMER
     for r in roles_list:
         up = r.upper()
         if "ADMIN" in up:
@@ -72,10 +70,10 @@ def normalize_role(roles_claim: Any) -> str:
 
 def verify_and_extract_identity(auth_header: Optional[str]) -> Tuple[str, str, Dict[str, Any]]:
     """
-    Validates the Authorization Bearer header.
-    Returns (client_id, user_role, claims).
-    If no header is provided, returns default guest identity safely.
-    If header is present but token signature is invalid, raises ValueError.
+    Valida la cabecera HTTP `Authorization: Bearer <jwt>` bajo arquitectura Zero-Trust.
+    Parámetros: `auth_header` (cabecera recibida por Starlette en `client_app.py`).
+    Retorna `(client_id, user_role, claims)`. Si no existe cabecera o está malformada degrada
+    de forma segura a `("guest_user", "ROLE_CUSTOMER", {})`; si el token es inválido o expiró lanza `ValueError` (HTTP 401).
     """
     if not auth_header or not auth_header.strip():
         logger.debug("No Authorization header provided. Defaulting to guest_user / ROLE_CUSTOMER.")
@@ -90,7 +88,7 @@ def verify_and_extract_identity(auth_header: Optional[str]) -> Tuple[str, str, D
     signing_key = get_jwt_signing_key()
 
     try:
-        # Decode and verify HS256 signature
+        # Regla crítica Zero-Trust: exige firma HS256 válida y verifica expiración (`verify_exp=True`)
         payload = jwt.decode(
             token,
             signing_key,

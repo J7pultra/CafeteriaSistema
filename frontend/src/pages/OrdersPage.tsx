@@ -16,6 +16,7 @@ import type {
   OrderItemRequest,
 } from '../types'
 
+/** Etiquetas legibles en español para métodos de pago aceptados en POS y tienda. */
 const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {
   TARJETA_CREDITO: 'Tarjeta de Crédito',
   TARJETA_DEBITO: 'Tarjeta de Débito',
@@ -24,6 +25,10 @@ const PAYMENT_METHOD_NAMES: Record<PaymentMethod, string> = {
   PUNTOS_LEALTAD: 'Puntos de Lealtad',
 }
 
+/**
+ * Tablero operativo de pedidos y punto de venta (POS) para baristas y administración (`/orders`).
+ * Sincroniza órdenes, productos y clientes en paralelo, permite avanzar estados y cancelar restituyendo stock.
+ */
 export const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -33,7 +38,7 @@ export const OrdersPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
-  // Create Order Modal state
+  // Estado del modal de creación rápida de pedido desde mostrador POS
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [selectedCustomerId, setSelectedCustomerId] = useState<number>(1)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('TARJETA_CREDITO')
@@ -42,6 +47,7 @@ export const OrdersPage: React.FC = () => {
     { productId: 1, quantity: 1 },
   ])
 
+  /** Carga en paralelo órdenes, catálogo y clientes desde la API REST. */
   const loadData = async () => {
     setLoading(true)
     setError(null)
@@ -73,6 +79,7 @@ export const OrdersPage: React.FC = () => {
     loadData()
   }, [])
 
+  /** Avanza el estado operativo del pedido y actualiza la lista local de forma optimista. */
   const handleStatusChange = async (orderId: number, nextStatus: OrderStatus) => {
     setError(null)
     try {
@@ -86,6 +93,7 @@ export const OrdersPage: React.FC = () => {
     }
   }
 
+  /** Cancela la orden seleccionada previa confirmación devolviendo unidades al inventario. */
   const handleCancelOrder = async (orderId: number) => {
     if (!window.confirm('¿Está seguro de cancelar este pedido? El stock se reintegrará automáticamente.')) {
       return
@@ -102,6 +110,7 @@ export const OrdersPage: React.FC = () => {
     }
   }
 
+  /** Registra una nueva orden en mostrador con los ítems seleccionados en el modal. */
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)

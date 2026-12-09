@@ -12,6 +12,9 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * DTO de respuesta con toda la ficha de un producto, indicador {@code lowStock} y alias {@code price}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -39,6 +42,7 @@ public class ProductResponseDto {
     @JsonProperty("unitPrice")
     private BigDecimal unitPrice;
 
+    /** Alias JSON que expone {@code unitPrice} como {@code price} para consumidores frontend/MCP. */
     @JsonProperty("price")
     public BigDecimal getPrice() {
         return this.unitPrice;

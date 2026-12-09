@@ -45,7 +45,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
+    /** Tasa impositiva estándar aplicada sobre el subtotal de cada orden (12 %). */
     private static final BigDecimal DEFAULT_TAX_RATE = BigDecimal.valueOf(0.12);
+    /** Prefijo estándar utilizado al autogenerar números legibles de pedido. */
     private static final String ORDER_PREFIX = "ORD-";
 
     private final OrderRepository orderRepository;
@@ -54,11 +56,18 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private UserRepository userRepository;
 
+    /** Inyección opcional del repositorio de usuarios para resolver titularidad Anti-IDOR en lecturas de pedidos. */
     @Autowired(required = false)
     public void setUserRepository(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Crea una orden para un cliente existente, descuenta stock, suma puntos de lealtad y limpia cachés.
+     *
+     * @param requestDto cliente, método de pago, notas y lista de líneas del pedido.
+     * @return DTO del pedido confirmado con desglose de ítems y totales.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.CREATE, entity = "Order")
@@ -72,6 +81,13 @@ public class OrderServiceImpl implements OrderService {
         return executeOrderCreation(requestDto);
     }
 
+    /**
+     * Procesa un checkout de invitado buscando o creando la ficha {@link Customer} por correo
+     * antes de ejecutar la creación atómica de la orden.
+     *
+     * @param dto datos de contacto del comprador invitado junto con las líneas del carrito.
+     * @return pedido creado y confirmado con su número de seguimiento.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.CREATE, entity = "Order")
@@ -93,6 +109,7 @@ public class OrderServiceImpl implements OrderService {
         return executeOrderCreation(orderDto);
     }
 
+    /** Obtiene un pedido por ID validando que el llamante sea dueño del pedido o personal autorizado. */
     @Override
     @Transactional(readOnly = true)
     public OrderResponseDto getOrderById(Long id) {
@@ -101,6 +118,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(order);
     }
 
+    /** Busca un pedido por su código {@code ORD-...} aplicando verificación Anti-IDOR de acceso. */
     @Override
     @Transactional(readOnly = true)
     public OrderResponseDto getOrderByOrderNumber(String orderNumber) {
@@ -110,6 +128,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(order);
     }
 
+    /** Lista pedidos paginados en vista operativa, filtrando opcionalmente por estado. */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponseDto> getAllOrders(OrderStatus status, Pageable pageable) {
@@ -119,6 +138,7 @@ public class OrderServiceImpl implements OrderService {
         return page.map(orderMapper::toResponseDto);
     }
 
+    /** Lista el historial paginado de pedidos pertenecientes al cliente autenticado actual. */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponseDto> getCurrentCustomerOrders(Pageable pageable) {
@@ -135,6 +155,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseGet(() -> Page.empty(pageable));
     }
 
+    /** Lista pedidos de un cliente concreto comprobando previamente titularidad o permiso {@code ORDER_LIST}. */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponseDto> getOrdersByCustomer(Long customerId, Pageable pageable) {
@@ -144,6 +165,7 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.findByCustomerId(customerId, pageable).map(orderMapper::toResponseDto);
     }
 
+    /** Aplica validación Anti-IDOR asegurando que solo el dueño o staff autorizado lean pedidos ajenos. */
     private void verifyOrderReadAccess(Customer customer) {
         String ownerEmail = customer != null ? customer.getEmail() : null;
         AuthenticatedAccessHelper.verifyOwnershipOrStaff(
@@ -154,6 +176,10 @@ public class OrderServiceImpl implements OrderService {
         );
     }
 
+    /**
+     * Avanza o cancela el estado de una orden respetando la máquina de estados operativa
+     * ({@code PENDIENTE -> CONFIRMADO -> EN_PREPARACION -> LISTO -> ENTREGADO}).
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.STATUS_CHANGE, entity = "Order")
@@ -171,6 +197,7 @@ public class OrderServiceImpl implements OrderService {
 
         validateMutableOrderStatus(normCurrent, normNew);
 
+        // Si el destino es CANCELADO se restaura el stock de cada línea antes de guardar
         if (normNew == OrderStatus.CANCELADO) {
             return cancelOrderInternal(order);
         }
@@ -187,6 +214,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(updated);
     }
 
+    /** Cancela una orden activa y revierte al inventario las cantidades descontadas. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.STATUS_CHANGE, entity = "Order")
@@ -200,15 +228,18 @@ public class OrderServiceImpl implements OrderService {
         return cancelOrderInternal(findOrderOrThrow(id));
     }
 
+    /** Flujo atómico interno de creación: valida cliente/ítems, descuenta stock, recalcula impuestos y acredita puntos. */
     private OrderResponseDto executeOrderCreation(OrderCreateRequestDto requestDto) {
         Customer customer = findActiveCustomerOrThrow(requestDto.getCustomerId());
         validateOrderItemsPresent(requestDto.getItems());
 
+        // Paso 1: Construir cabecera y descontar existencias línea por línea
         Order order = buildNewOrder(customer, requestDto);
         for (OrderItemRequestDto itemDto : requestDto.getItems()) {
             appendOrderItemAndDeductStock(order, itemDto);
         }
 
+        // Paso 2: Recalcular subtotal, IVA y total; acreditar puntos de lealtad al cliente
         order.recalculateTotals(DEFAULT_TAX_RATE);
         awardLoyaltyPoints(customer, order.getTotalAmount());
 
@@ -216,6 +247,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(savedOrder);
     }
 
+    /** Recupera un cliente por ID exigiendo que se encuentre activo en el sistema. */
     private Customer findActiveCustomerOrThrow(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", "id", customerId));
@@ -225,12 +257,14 @@ public class OrderServiceImpl implements OrderService {
         return customer;
     }
 
+    /** Exige que la orden contenga al menos una línea de producto válida. */
     private void validateOrderItemsPresent(List<OrderItemRequestDto> items) {
         if (items == null || items.isEmpty()) {
             throw new BusinessRuleException("La orden debe contener al menos un producto.");
         }
     }
 
+    /** Inicializa la entidad {@link Order} en estado inicial {@link OrderStatus#CONFIRMADO}. */
     private Order buildNewOrder(Customer customer, OrderCreateRequestDto requestDto) {
         String orderNumber = ORDER_PREFIX + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return Order.builder()
@@ -242,6 +276,7 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    /** Valida disponibilidad de cada producto, descuenta stock real y adjunta el {@link OrderItem} calculado. */
     private void appendOrderItemAndDeductStock(Order order, OrderItemRequestDto itemDto) {
         Product product = productRepository.findById(itemDto.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", itemDto.getProductId()));
@@ -266,6 +301,7 @@ public class OrderServiceImpl implements OrderService {
         order.addItem(orderItem);
     }
 
+    /** Acredita puntos de fidelidad equivalentes a la parte entera del total comprado. */
     private void awardLoyaltyPoints(Customer customer, BigDecimal totalAmount) {
         int earnedPoints = totalAmount.intValue();
         if (earnedPoints > 0) {
@@ -274,6 +310,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** Localiza un cliente por correo o crea automáticamente su ficha BRONZE durante un checkout de invitado. */
     private Customer resolveOrCreateGuestCustomer(GuestCheckoutRequestDto dto) {
         String email = dto.getEmail().toLowerCase().trim();
         return customerRepository.findByEmail(email).orElseGet(() -> {
@@ -292,11 +329,13 @@ public class OrderServiceImpl implements OrderService {
         });
     }
 
+    /** Recupera un pedido por ID o lanza {@link ResourceNotFoundException}. */
     private Order findOrderOrThrow(Long id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Orden", "id", id));
     }
 
+    /** Impide mutar órdenes que ya alcanzaron estados terminales ({@code CANCELADO} o {@code ENTREGADO}). */
     private void validateMutableOrderStatus(OrderStatus normCurrent, OrderStatus normNew) {
         if (normCurrent == OrderStatus.CANCELADO) {
             throw new InvalidOrderTransitionException("No se puede modificar el estado de una orden cancelada.");
@@ -306,6 +345,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** Cancela internamente una orden activa restaurando el stock descontado y marcándola {@code CANCELADO}. */
     private OrderResponseDto cancelOrderInternal(Order order) {
         OrderStatus current = normalizeStatus(order.getStatus());
         if (current == OrderStatus.CANCELADO) {
@@ -321,6 +361,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(updated);
     }
 
+    /** Devuelve al inventario de cada producto la cantidad comprada en una orden cancelada. */
     private void restoreOrderStock(Order order) {
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();
@@ -331,6 +372,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** Verifica si la transición secuencial entre estados del pedido está permitida. */
     private boolean isValidStatusTransition(OrderStatus current, OrderStatus next) {
         if (current == next || next == OrderStatus.CANCELADO) {
             return true;
@@ -344,6 +386,7 @@ public class OrderServiceImpl implements OrderService {
         };
     }
 
+    /** Mapea alias en inglés heredados a los estados canónicos en español de {@link OrderStatus}. */
     private OrderStatus normalizeStatus(OrderStatus status) {
         if (status == null) {
             return OrderStatus.PENDIENTE;

@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Navigation, X } from 'lucide-react'
 
+/**
+ * Carga útil del evento `sommelier:highlight` emitido por el despachador de acciones UI.
+ */
 interface HighlightDetail {
   targetId: string
   animation?: string
@@ -8,6 +11,9 @@ interface HighlightDetail {
   durationMs?: number
 }
 
+/**
+ * Geometría fija (coordenadas de viewport) y visibilidad del recuadro spotlight.
+ */
 interface SpotlightState {
   x: number
   y: number
@@ -17,6 +23,9 @@ interface SpotlightState {
   badgeText?: string
 }
 
+/**
+ * Posición en viewport y etiqueta del cursor virtual flotante del asistente.
+ */
 interface CursorState {
   x: number
   y: number
@@ -24,7 +33,14 @@ interface CursorState {
   label: string
 }
 
+/**
+ * Capa visual global de telemetría UI ("Sommelier AI") que dibuja:
+ * 1) Un cursor virtual animado hacia el elemento recomendado,
+ * 2) Una píldora superior de estado cuando el agente manipula el catálogo, y
+ * 3) Un spotlight a 60 FPS sincronizado mediante `requestAnimationFrame` mientras está visible.
+ */
 export const SommelierHighlighter: React.FC = () => {
+  // Coordenadas y texto de insignia del recuadro resaltador sobre el elemento objetivo
   const [spotlight, setSpotlight] = useState<SpotlightState>({
     x: 0,
     y: 0,
@@ -33,6 +49,7 @@ export const SommelierHighlighter: React.FC = () => {
     visible: false,
   })
 
+  // Posición del puntero virtual flotante fuera del viewport por defecto
   const [cursor, setCursor] = useState<CursorState>({
     x: -100,
     y: -100,
@@ -40,17 +57,23 @@ export const SommelierHighlighter: React.FC = () => {
     label: 'Asistente',
   })
 
+  // Bandera de actividad visible mientras el despachador escribe o navega en la UI
   const [isTyping, setIsTyping] = useState(false)
 
+  // Referencia al nodo DOM objetivo para recalcular su rectángulo durante el scroll
   const targetElementRef = useRef<HTMLElement | null>(null)
+  // Temporizador de auto-ocultado del spotlight tras cumplirse durationMs
   const timerRef = useRef<number | null>(null)
+  // Temporizador de auto-ocultado del cursor virtual tras alcanzar el objetivo
   const cursorTimerRef = useRef<number | null>(null)
+  // Bandera síncrona que gobierna el bucle rAF sin depender de cierres desactualizados
   const isVisibleRef = useRef<boolean>(false)
 
   // 1. Loop 60 FPS con requestAnimationFrame activo ÚNICAMENTE mientras el spotlight esté visible
   useEffect(() => {
     let animId: number
 
+    // Actualiza la posición del spotlight en cada frame para seguir al elemento incluso en scroll
     const tick = () => {
       if (isVisibleRef.current && targetElementRef.current) {
         const r = targetElementRef.current.getBoundingClientRect()
@@ -84,6 +107,7 @@ export const SommelierHighlighter: React.FC = () => {
 
   // 2. Manejo de eventos sommelier:highlight, sommelier:cursor-move y sommelier:typing-status
   useEffect(() => {
+    // Ubica el nodo por data-sommelier-id o id y activa el spotlight con temporizador de expiración
     const handleHighlight = (e: Event) => {
       const customEvent = e as CustomEvent<HighlightDetail>
       const detail = customEvent.detail
@@ -117,6 +141,7 @@ export const SommelierHighlighter: React.FC = () => {
       }
     }
 
+    // Desplaza el cursor virtual hacia el cuadrante superior izquierdo del nodo objetivo
     const handleCursorMove = (e: Event) => {
       const customEvent = e as CustomEvent<{ targetId: string; label?: string }>
       const targetId = customEvent.detail?.targetId
@@ -146,6 +171,7 @@ export const SommelierHighlighter: React.FC = () => {
       }
     }
 
+    // Muestra u oculta el indicador flotante superior durante acciones automatizadas en UI
     const handleTypingStatus = (e: Event) => {
       const customEvent = e as CustomEvent<{ isTyping: boolean; text?: string }>
       setIsTyping(Boolean(customEvent.detail?.isTyping))

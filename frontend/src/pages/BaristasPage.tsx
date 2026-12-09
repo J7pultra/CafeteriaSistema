@@ -5,6 +5,11 @@ import Modal from '../components/common/Modal'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
 
+/**
+ * Página de administración de personal Barista (`ROLE_ADMIN`).
+ * Permite listar cuentas operativas, filtrar por usuario/correo, crear nuevos baristas
+ * y habilitar o suspender accesos manteniendo trazabilidad de auditoría.
+ */
 export const BaristasPage: React.FC = () => {
   const [baristas, setBaristas] = useState<StaffUser[]>([])
   const [loading, setLoading] = useState<boolean>(true)
@@ -20,6 +25,7 @@ export const BaristasPage: React.FC = () => {
     password: '',
   })
 
+  /** Recupera desde `/users/baristas` la lista actualizada del personal operativo. */
   const loadBaristas = async () => {
     setLoading(true)
     setError(null)
@@ -38,6 +44,7 @@ export const BaristasPage: React.FC = () => {
     loadBaristas()
   }, [])
 
+  /** Registra una nueva cuenta de barista tras validar el formulario modal. */
   const handleCreateBarista = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -59,6 +66,7 @@ export const BaristasPage: React.FC = () => {
     }
   }
 
+  /** Alterna el estado habilitado/suspendido de un barista mediante PATCH en backend. */
   const handleToggleStatus = async (barista: StaffUser) => {
     setError(null)
     setSuccess(null)
@@ -83,6 +91,7 @@ export const BaristasPage: React.FC = () => {
 
   return (
     <div>
+      {/* Cabecera de página con acción de registro de barista */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Personal Barista</h1>

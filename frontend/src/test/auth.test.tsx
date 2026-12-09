@@ -1,7 +1,11 @@
+/**
+ * Pruebas de integración frontend para `LoginPage` y `AuthContext` (inicio de sesión, errores y redirección por rol).
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, useAuth } from '../context/AuthContext'
+import ProtectedRoute from '../components/layout/ProtectedRoute'
 import LoginPage from '../pages/LoginPage'
 import authService from '../services/authService'
 
@@ -168,5 +172,49 @@ describe('LoginPage and AuthContext', () => {
 
     expect(screen.getByTestId('can-audit').textContent).toBe('true')
     expect(screen.getByTestId('can-create').textContent).toBe('false')
+  })
+
+  it('redirects ROLE_BARISTA from /baristas and /store to /orders instead of customer store', () => {
+    vi.mocked(authService.getCurrentUser).mockReturnValue({
+      id: 2,
+      username: 'barista',
+      email: 'barista@sistemacafe.com',
+      roles: ['ROLE_BARISTA'],
+    })
+    vi.mocked(authService.getToken).mockReturnValue('barista-token')
+
+    const { unmount } = render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/baristas']}>
+          <Routes>
+            <Route element={<ProtectedRoute requiredRole="ROLE_ADMIN" />}>
+              <Route path="/baristas" element={<div>Baristas Admin Page</div>} />
+            </Route>
+            <Route path="/orders" element={<div>Orders POS Page</div>} />
+            <Route path="/store" element={<div>Customer Store Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    )
+
+    expect(screen.getByText('Orders POS Page')).toBeInTheDocument()
+    expect(screen.queryByText('Customer Store Page')).not.toBeInTheDocument()
+    unmount()
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/store']}>
+          <Routes>
+            <Route element={<ProtectedRoute requireAuth={false} customerOnly />}>
+              <Route path="/store" element={<div>Customer Store Page</div>} />
+            </Route>
+            <Route path="/orders" element={<div>Orders POS Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    )
+
+    expect(screen.getByText('Orders POS Page')).toBeInTheDocument()
+    expect(screen.queryByText('Customer Store Page')).not.toBeInTheDocument()
   })
 })

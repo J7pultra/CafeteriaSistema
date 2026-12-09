@@ -1,12 +1,12 @@
 """
 Base de conocimiento público y estructura organizacional filtrada por rol para Sistema Café.
-Centraliza información verificada del negocio y aplica control de acceso por rol
-para no filtrar datos operativos o administrativos internos a perfiles no autorizados.
+Provee datos institucionales verificados (sucursales, pagos, políticas, lealtad) y aplica control
+de acceso RBAC estricto junto con `fast_path`, `gemini_service` y `tool_cache` (Redis DB 3).
 """
 
 from typing import Any, Dict, List, Optional
 
-
+# Catálogo estático de información institucional pública para evitar alucinaciones del LLM
 PUBLIC_BUSINESS_INFO: Dict[str, Any] = {
     "empresa": {
         "nombre": "Sistema Café",
@@ -67,9 +67,14 @@ PUBLIC_BUSINESS_INFO: Dict[str, Any] = {
 
 
 def get_public_business_info(topic: Optional[str] = None) -> Dict[str, Any]:
-    """Retorna información pública estructurada de Sistema Café según tema opcional."""
+    """
+    Resuelve información pública verificada de Sistema Café según un tópico opcional.
+    Parámetros: `topic` (ej. 'horarios', 'pagos', 'politicas', 'lealtad', 'contacto', 'historia').
+    Retorna un diccionario `{"tema": str, "contenido": Any}` seguro para caché pública en Redis DB 3.
+    """
     clean_topic = (topic or "general").strip().lower()
 
+    # Mapeo por palabras clave para responder de forma focalizada sin saturar tokens del prompt
     if any(k in clean_topic for k in ("hist", "empres", "quien", "somos")):
         resolved_topic = "historia"
         content: Any = PUBLIC_BUSINESS_INFO["empresa"]
@@ -104,15 +109,17 @@ def build_organizational_structure(
     area_filter: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Construye la estructura organizacional filtrada estrictamente por rol:
-    - CUSTOMER / visitante: solo canales públicos de atención y horario de barra.
-    - BARISTA: estructura operativa de tienda, turnos, coordinación de barra y soporte TI interno.
-    - ADMIN: organigrama completo, gerencia, Coordinación de TI, desarrollo y baristas activos reales.
+    Construye la vista organizacional aplicando principio de mínimo privilegio (RBAC/PBAC) estricto:
+    - `user_role`: rol verificado desde el JWT (`ROLE_ADMIN`, `ROLE_BARISTA` o `ROLE_CUSTOMER`).
+    - `baristas_list`: cuentas reales de baristas consultadas al backend (solo proyectadas a ADMIN).
+    - `area_filter`: filtro textual opcional por área o responsable.
+    Retorna la vista particionada por rol para evitar exposición de organigrama o cuentas internas a clientes.
     """
     norm_role = (user_role or "CUSTOMER").strip().upper()
     area_q = (area_filter or "").strip().lower()
 
     if "ADMIN" in norm_role:
+        # Proyecta únicamente campos no sensibles de baristas (nunca hashes, correos privados ni tokens)
         sanitized_baristas = [
             {
                 "username": b.get("username", ""),
@@ -158,6 +165,7 @@ def build_organizational_structure(
         }
 
     if "BARISTA" in norm_role:
+        # Vista operativa restringida: excluye datos administrativos, gerenciales y listado de cuentas
         ops_areas = [
             {
                 "area": "Supervisión de Barra y Turnos",
@@ -191,6 +199,7 @@ def build_organizational_structure(
             "nota_privacidad": "Vista operativa de barra: la gestión administrativa y cuentas de usuarios es exclusiva de Administración.",
         }
 
+    # Perfil cliente/visitante: únicamente canales públicos de atención sin exponer estructura interna
     return {
         "nivel_acceso": "CUSTOMER",
         "canales_atencion": [

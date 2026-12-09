@@ -14,6 +14,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * DTO completo de respuesta de un pedido, incluyendo datos del comprador, desglose económico y puntos ganados.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -61,6 +64,7 @@ public class OrderResponseDto {
     @Schema(example = "7", description = "Puntos de fidelización ganados en esta orden")
     private Integer loyaltyPointsEarned;
 
+    /** Alias JSON retrocompatible para exponer {@code totalAmount} como {@code total}. */
     @JsonProperty("total")
     public BigDecimal getTotal() {
         return totalAmount != null ? totalAmount : BigDecimal.ZERO;

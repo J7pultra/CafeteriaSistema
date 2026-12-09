@@ -61,17 +61,26 @@ public class DashboardServiceImpl implements DashboardService {
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
 
+    /**
+     * Calcula y consolida todas las métricas operativas y financieras de la cafetería,
+     * cacheando el resultado en Redis bajo {@code dashboard_metrics::summary}.
+     *
+     * @return resumen con ingresos totales/semanales, pedidos por estado, clientes por tier y top productos.
+     */
     @Override
     @Transactional(readOnly = true)
     @Cacheable(value = "dashboard_metrics", key = "'summary'")
     public DashboardMetricDto getDashboardMetrics() {
+        // Paso 1: Definir ventana móvil de 7 días para métricas semanales
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime oneWeekAgo = now.minusDays(7);
 
+        // Paso 2: Agregar ingresos excluyendo pedidos CANCELADO
         BigDecimal totalRevenue = defaultZero(orderRepository.calculateTotalRevenue(OrderStatus.CANCELADO));
         BigDecimal weeklyRevenue = defaultZero(
                 orderRepository.calculateTotalRevenueBetween(OrderStatus.CANCELADO, oneWeekAgo, now));
 
+        // Paso 3: Consultar conteos globales, semanales y productos en alerta de stock bajo
         long totalOrders = orderRepository.count();
         long weeklyOrders = orderRepository.countOrdersCreatedBetween(oneWeekAgo, now);
         long totalCustomers = customerRepository.count();
@@ -97,10 +106,12 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
     }
 
+    /** Devuelve {@link BigDecimal#ZERO} cuando una agregación SQL retorna {@code null}. */
     private BigDecimal defaultZero(BigDecimal amount) {
         return amount != null ? amount : BigDecimal.ZERO;
     }
 
+    /** Construye el desglose de cantidad de pedidos para cada estado del flujo operativo. */
     private Map<String, Long> buildOrderStatusBreakdown() {
         Map<String, Long> breakdown = new LinkedHashMap<>();
         for (OrderStatus status : TRACKED_STATUSES) {
@@ -109,6 +120,7 @@ public class DashboardServiceImpl implements DashboardService {
         return breakdown;
     }
 
+    /** Suma los pedidos actualmente en curso (de PENDIENTE a LISTO). */
     private long countActiveOrders() {
         long active = 0L;
         for (OrderStatus status : ACTIVE_STATUSES) {
@@ -117,6 +129,7 @@ public class DashboardServiceImpl implements DashboardService {
         return active;
     }
 
+    /** Agrupa clientes activos según su nivel de fidelidad (BRONZE, SILVER, GOLD, PLATINUM). */
     private Map<String, Long> buildCustomerTierDistribution() {
         Map<String, Long> distribution = new LinkedHashMap<>();
         for (String tier : CUSTOMER_TIERS) {
@@ -132,6 +145,7 @@ public class DashboardServiceImpl implements DashboardService {
         return distribution;
     }
 
+    /** Suma montos vendidos por categoría de producto excluyendo pedidos cancelados. */
     private Map<String, BigDecimal> buildSalesByCategory() {
         Map<String, BigDecimal> salesByCategory = new LinkedHashMap<>();
         for (ProductCategory category : TRACKED_CATEGORIES) {
@@ -152,6 +166,7 @@ public class DashboardServiceImpl implements DashboardService {
         return salesByCategory;
     }
 
+    /** Obtiene el ranking de los {@code TOP_PRODUCTS_LIMIT} productos más vendidos. */
     private List<TopProductDto> findTopSellingProducts() {
         List<TopProductDto> topSelling = new ArrayList<>();
         try {
@@ -168,6 +183,7 @@ public class DashboardServiceImpl implements DashboardService {
         return topSelling;
     }
 
+    /** Convierte una fila nativa/JPQL de agregación en un {@link TopProductDto}. */
     private TopProductDto mapTopProductRow(Object[] row) {
         Long productId = row[0] != null ? ((Number) row[0]).longValue() : 0L;
         String name = row[1] != null ? row[1].toString() : "";
@@ -182,6 +198,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
     }
 
+    /** Normaliza valores numéricos heterogéneos provenientes de consultas JPA a {@link BigDecimal}. */
     private BigDecimal toBigDecimal(Object value) {
         return value instanceof BigDecimal decimal ? decimal : new BigDecimal(value.toString());
     }

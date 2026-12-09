@@ -14,6 +14,9 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * DTO de entrada validado para crear una nueva orden asociada a un cliente registrado.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

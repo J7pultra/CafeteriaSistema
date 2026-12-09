@@ -1,3 +1,8 @@
+// ============================================================================
+// Rol arquitectónico: Enumeración de dominio para niveles de tueste de grano
+// de especialidad, conservada para interoperabilidad de contratos históricos y
+// normalización bilingüe de atributos de café.
+// ============================================================================
 package com.sistemacafe.domain.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -5,6 +10,11 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import java.util.Locale;
 
+/**
+ * Grados de tueste disponibles para granos y mezclas de café de especialidad.
+ * <p>
+ * Proporciona deserialización tolerante a sinónimos en español e inglés mediante Jackson.
+ */
 public enum RoastLevel {
     LIGHT,
     MEDIUM_LIGHT,
@@ -12,6 +22,15 @@ public enum RoastLevel {
     MEDIUM_DARK,
     DARK;
 
+    /**
+     * Resuelve el nivel de tueste a partir de una etiqueta textual en español o inglés.
+     * <p>
+     * Si el valor es nulo, vacío o no corresponde a ninguna constante ni alias reconocido,
+     * devuelve {@link #MEDIUM} como nivel equilibrado por defecto.
+     *
+     * @param value nombre o sinónimo del nivel de tueste
+     * @return constante de {@link RoastLevel} correspondiente
+     */
     @JsonCreator
     public static RoastLevel fromString(String value) {
         if (value == null || value.isBlank()) {
@@ -35,6 +54,11 @@ public enum RoastLevel {
         };
     }
 
+    /**
+     * Serializa el nivel de tueste utilizando el nombre exacto de la constante enum.
+     *
+     * @return identificador textual del nivel de tueste
+     */
     @JsonValue
     public String toValue() {
         return this.name();

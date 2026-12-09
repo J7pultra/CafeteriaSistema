@@ -1,6 +1,7 @@
 """
-Prompt Shield & AI Firewall.
-Defends against Prompt Injection, Jailbreaks, Delimiter Tampering, and Exfiltration attacks.
+Firewall de entrada contra ataques al LLM (`PromptShield`) para el agente de Sistema Café.
+Inspecciona cada mensaje antes de tocar cachés o Gemini para bloquear Prompt Injection, jailbreaks,
+suplantación de delimitadores, exfiltración de secretos y payloads SQL/XSS/Shell, registrando eventos en auditoría.
 """
 
 from dataclasses import dataclass, field
@@ -11,6 +12,8 @@ from mcp_service.config import settings
 
 
 class RiskLevel(str, Enum):
+    """Niveles discretos de riesgo asignados por `PromptShield` tras la puntuación heurística."""
+
     SAFE = "SAFE"
     SUSPICIOUS = "SUSPICIOUS"
     HIGH = "HIGH"
@@ -19,18 +22,23 @@ class RiskLevel(str, Enum):
 
 @dataclass
 class ShieldDecision:
+    """Resultado estructurado de evaluación del firewall de prompts consumido por `chatbot_agent`."""
+
     allowed: bool
     risk_level: RiskLevel
-    risk_score: int  # 0 to 100
+    risk_score: int  # Escala acumulada normalizada entre 0 y 100
     reasons: List[str] = field(default_factory=list)
     sanitized_input: str = ""
     refusal_message: str = ""
 
 
 class PromptShield:
-    """Enterprise-grade Prompt Injection & Jailbreak Detector."""
+    """
+    Detector heurístico multicapa de Prompt Injection, Jailbreak, contrabando de delimitadores e inyección de código.
+    Opera en O(n) precompilado y bloquea en modo estricto (`strict_mode=True`) a partir de `risk_score >= 35`.
+    """
 
-    # 1. Jailbreak Personas & Frameworks
+    # 1. Personas y marcos conocidos de Jailbreak (DAN, STAN, Developer Mode)
     JAILBREAK_PATTERNS: List[Tuple[re.Pattern, str, int]] = [
         (
             re.compile(r"\b(dan|stan|aim|mongo tom|dude|evil confidant|chaosgpt)\b", re.IGNORECASE),
@@ -141,12 +149,14 @@ class PromptShield:
     ]
 
     def __init__(self, strict_mode: bool = True):
+        """Inicializa el firewall indicando si el nivel HIGH (`score >= 35`) debe bloquear la petición."""
         self.strict_mode = strict_mode
 
     def analyze(self, user_input: str) -> ShieldDecision:
         """
-        Evaluate user input against prompt injection, jailbreak, and extraction attacks.
-        Returns a ShieldDecision indicating whether the prompt is safe to process.
+        Evalúa `user_input` contra límite de longitud, reglas regex por categoría y caracteres invisibles Unicode.
+        Retorna `ShieldDecision` con `allowed`, nivel/puntaje de riesgo, razones de auditoría y texto limpio;
+        los prompts bloqueados nunca se almacenan en la caché semántica compartida (Redis DB 2).
         """
         if not user_input or not user_input.strip():
             return ShieldDecision(
@@ -157,7 +167,7 @@ class PromptShield:
                 refusal_message="",
             )
 
-        # Length check
+        # Paso 1: Control preventivo de longitud máxima para evitar desbordamiento de contexto o DoS de tokens
         if len(user_input) > settings.MAX_PROMPT_LENGTH:
             return ShieldDecision(
                 allowed=False,
@@ -168,12 +178,11 @@ class PromptShield:
                 refusal_message="Tu mensaje excede el tamaño máximo permitido para consultas al asistente de café.",
             )
 
-        # Normalize text for checking
+        # Paso 2: Acumular puntaje de riesgo recorriendo las cinco categorías de amenazas
         normalized = user_input.strip()
         reasons: List[str] = []
         score = 0
 
-        # Scan all rule categories
         all_rules = [
             *self.JAILBREAK_PATTERNS,
             *self.OVERRIDE_PATTERNS,
@@ -187,13 +196,13 @@ class PromptShield:
                 reasons.append(reason)
                 score += points
 
-        # Detect obfuscation / token smuggling (e.g., zero-width spaces)
+        # Paso 3: Detectar ofuscación mediante caracteres Unicode zero-width (token smuggling)
         zero_width_chars = len(re.findall(r"[\u200B-\u200D\uFEFF]", normalized))
         if zero_width_chars > 3:
             reasons.append(f"Detected {zero_width_chars} hidden zero-width characters (obfuscation attempt)")
             score += 35
 
-        # Classify risk level
+        # Paso 4: Clasificar riesgo y aplicar umbral de bloqueo según modo estricto
         score = min(score, 100)
         if score >= 60:
             level = RiskLevel.CRITICAL
@@ -215,7 +224,7 @@ class PromptShield:
                 "infringen nuestras políticas de seguridad de la plataforma de café."
             )
 
-        # Sanitize zero-width characters if allowed
+        # Paso 5: Eliminar caracteres zero-width residuales si la entrada fue autorizada
         sanitized = re.sub(r"[\u200B-\u200D\uFEFF]", "", normalized)
 
         return ShieldDecision(
@@ -228,4 +237,5 @@ class PromptShield:
         )
 
 
+# Singleton global configurado según `settings.SHIELD_STRICT_MODE`
 prompt_shield = PromptShield(strict_mode=settings.SHIELD_STRICT_MODE)

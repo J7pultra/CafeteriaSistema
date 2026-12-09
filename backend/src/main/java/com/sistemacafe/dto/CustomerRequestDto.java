@@ -10,6 +10,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada validado para crear o actualizar la ficha de un cliente en el sistema.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

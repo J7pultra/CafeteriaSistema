@@ -13,18 +13,38 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * HERRAMIENTAS MCP DE BARISTA, RECETAS DE EXTRACCIÓN Y DIAGNÓSTICO
- * Cálculos paramétricos para V60, Chemex, Aeropress, Espresso y formulación de blends.
+ * Servicio de herramientas MCP especializadas en barismo técnico, formulación de mezclas
+ * y diagnóstico integral del servidor.
+ *
+ * <p>Expone 3 herramientas anotadas con {@code @Tool} para registro automático en Spring AI:</p>
+ * <ul>
+ *   <li>{@code calcular_receta_extraccion}: cálculo determinístico offline de ratios, temperaturas y tiempos.</li>
+ *   <li>{@code formular_blend_cafe}: diseño sensorial de mezclas de orígenes por perfil objetivo.</li>
+ *   <li>{@code diagnosticar_salud_sistema}: verificación activa de conectividad HTTP hacia {@code backend:8080},
+ *       métricas del dashboard y estado de memoria heap JVM.</li>
+ * </ul>
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BaristaExtractionTools {
 
+    /** Cliente HTTP hacia el backend REST usado exclusivamente por el diagnóstico de salud y métricas. */
     private final BackendApiClient backendClient;
 
     /**
-     * Tool 23: Calcular receta técnica de extracción de café.
+     * Contrato {@code @Tool("calcular_receta_extraccion")}: calcula de forma determinística
+     * los parámetros de extracción (ratio, volumen de agua, temperatura, molienda y pasos)
+     * según el método, dosis en gramos y nivel de tueste.
+     *
+     * <p>Manejo de valores por defecto: si {@code metodo} es nulo toma {@code V60};
+     * si {@code gramosCafe} es nulo o {@code <= 0} asume {@code 18.0} g; si {@code nivelTueste}
+     * es nulo asume {@code MEDIUM} (91 °C).</p>
+     *
+     * @param metodo método de extracción ({@code V60}, {@code CHEMEX}, {@code AEROPRESS}, {@code ESPRESSO}, {@code PRENSA_FRANCESA})
+     * @param gramosCafe dosis de café molido en gramos (opcional, por defecto 18.0 g)
+     * @param nivelTueste grado de tueste ({@code LIGHT}, {@code MEDIUM}, {@code DARK}; opcional, por defecto {@code MEDIUM})
+     * @return DTO {@link BrewRecipeDto} con la receta calibrada y secuencia cronológica de pasos
      */
     @Tool(
         name = "calcular_receta_extraccion",
@@ -34,17 +54,20 @@ public class BaristaExtractionTools {
             @ToolParam(description = "Método de preparación: V60, CHEMEX, AEROPRESS, ESPRESSO, PRENSA_FRANCESA") String metodo,
             @ToolParam(description = "Gramos de café en seco (ejemplo: 15, 18, 20)", required = false) Double gramosCafe,
             @ToolParam(description = "Nivel de tueste: LIGHT, MEDIUM, DARK", required = false) String nivelTueste) {
-        
+
+        // Normaliza entradas opcionales o nulas aplicando valores seguros de barra estándar
         String cleanMetodo = metodo != null ? metodo.toUpperCase().trim() : "V60";
         double g = gramosCafe != null && gramosCafe > 0 ? gramosCafe : 18.0;
         String roast = nivelTueste != null ? nivelTueste.toUpperCase().trim() : "MEDIUM";
 
+        // Ajusta temperatura objetivo según densidad y solubilidad del grado de tueste
         int temp = switch (roast) {
             case "LIGHT" -> 94;
             case "DARK" -> 88;
             default -> 91;
         };
 
+        // Selecciona la curva de ratio, molienda y etapas de vertido específica para cada método
         return switch (cleanMetodo) {
             case "CHEMEX" -> {
                 double water = g * 16.0;
@@ -67,6 +90,7 @@ public class BaristaExtractionTools {
                         .build();
             }
             case "AEROPRESS" -> {
+                // Aeropress reduce 2 °C la temperatura base para evitar amargor por inmersión presurizada
                 double water = g * 12.0;
                 yield BrewRecipeDto.builder()
                         .method("Aeropress (Método Invertido)")
@@ -87,6 +111,7 @@ public class BaristaExtractionTools {
                         .build();
             }
             case "ESPRESSO" -> {
+                // En espresso el cálculo representa rendimiento en taza (yield) con ratio moderno 1:2
                 double outYield = g * 2.0;
                 yield BrewRecipeDto.builder()
                         .method("Espresso 1:2 Moderno")
@@ -146,6 +171,7 @@ public class BaristaExtractionTools {
                         .build();
             }
             default -> {
+                // Respaldo genérico 1:15 cuando se envía un nombre de método no catalogado
                 double water = g * 15.0;
                 yield BrewRecipeDto.builder()
                         .method(cleanMetodo)
@@ -164,7 +190,12 @@ public class BaristaExtractionTools {
     }
 
     /**
-     * Tool 24: Formular blend maestro de café por perfil sensorial.
+     * Contrato {@code @Tool("formular_blend_cafe")}: genera una fórmula porcentual de orígenes
+     * y recomendación de tueste según el perfil sensorial deseado por el usuario.
+     *
+     * @param perfilDeseado objetivo sensorial ({@code ESPRESSO_EQUILIBRADO}, {@code DULCE_CHOCOLATE},
+     *                      {@code AFRUTADO_FLORAL} o {@code COLD_BREW_INTENSO})
+     * @return DTO {@link BlendFormulationDto} con componentes porcentuales sumando 100% y notas en taza
      */
     @Tool(
         name = "formular_blend_cafe",
@@ -172,9 +203,11 @@ public class BaristaExtractionTools {
     )
     public BlendFormulationDto formularBlendCafe(
             @ToolParam(description = "Perfil deseado: ESPRESSO_EQUILIBRADO, DULCE_CHOCOLATE, AFRUTADO_FLORAL, COLD_BREW_INTENSO") String perfilDeseado) {
-        
+
+        // Normaliza el perfil solicitado asumiendo el blend insignia si viene nulo
         String cleanPerfil = perfilDeseado != null ? perfilDeseado.toUpperCase().trim() : "ESPRESSO_EQUILIBRADO";
 
+        // Retorna la receta sensorial y porcentajes por origen que suman 100%
         return switch (cleanPerfil) {
             case "DULCE_CHOCOLATE" -> BlendFormulationDto.builder()
                     .blendName("Blend Caramelo & Cacao Fino")
@@ -241,16 +274,22 @@ public class BaristaExtractionTools {
     }
 
     /**
-     * Tool 25: Diagnosticar salud del servidor MCP y conectividad con Backend.
+     * Contrato {@code @Tool("diagnosticar_salud_sistema")}: ejecuta una comprobación integral
+     * del servidor MCP combinando sonda HTTP al backend ({@code /v3/api-docs} con timeout de 3s),
+     * consulta autenticada de métricas en {@code /api/v1/dashboard/metrics} e inspección de memoria JVM.
+     *
+     * @return DTO {@link SystemHealthDto} con conectividad backend, uso de heap y métricas operativas
      */
     @Tool(
         name = "diagnosticar_salud_sistema",
         description = "Verifica la salud operativa del servidor MCP Spring AI, el conteo de tools activas (25) y la conexión reactiva con el Backend REST."
     )
     public SystemHealthDto diagnosticarSaludSistema() {
+        // Sonda de conectividad HTTP sin autenticación (/v3/api-docs) y lectura de métricas JWT
         boolean backendOk = backendClient.checkHealth();
         Map<String, Object> metrics = backendClient.getDashboardMetrics();
 
+        // Calcula telemetría de memoria heap JVM en megabytes (usada, total asignada y máxima)
         Runtime rt = Runtime.getRuntime();
         long maxMem = rt.maxMemory() / (1024 * 1024);
         long totalMem = rt.totalMemory() / (1024 * 1024);

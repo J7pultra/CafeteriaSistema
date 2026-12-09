@@ -1,5 +1,15 @@
+# ==============================================================================
+# Rol arquitectónico: Perfil productivo y de contenedores (`prod`), activado en
+# despliegue Docker mediante `SPRING_PROFILES_ACTIVE=prod`. Parametriza pool de
+# conexiones, batching JPA sin exposición de SQL en logs y dirección de Redis
+# mediante variables de entorno con valores de respaldo seguros.
+# ==============================================================================
+
 spring:
   datasource:
+    # Acepta variables `SPRING_DATASOURCE_*` (en `docker-compose.yml` apuntan a
+    # PostgreSQL 16 con `org.postgresql.Driver`); conserva H2 en memoria como
+    # respaldo si se arranca el perfil `prod` de forma aislada sin DB externa.
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:sistemacafe_prod;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL}
     username: ${SPRING_DATASOURCE_USERNAME:sa}
     password: ${SPRING_DATASOURCE_PASSWORD:}
@@ -13,9 +23,12 @@ spring:
       connection-timeout: 20000
 
   jpa:
+    # En despliegue Docker se sobrescribe a `org.hibernate.dialect.PostgreSQLDialect`.
     database-platform: ${SPRING_JPA_DATABASE_PLATFORM:org.hibernate.dialect.H2Dialect}
     hibernate:
+      # Preserva datos entre reinicios del contenedor actualizando el esquema incrementalmente.
       ddl-auto: update
+    # Desactiva volcado y formateo SQL para minimizar sobrecarga de I/O en producción.
     show-sql: false
     properties:
       hibernate:
@@ -25,6 +38,8 @@ spring:
         order_inserts: true
         order_updates: true
 
+  # Parametrización de host/puerto/timeout de Redis para el perfil `prod`; en
+  # Docker se refuerza además `SPRING_DATA_REDIS_HOST` y `SPRING_DATA_REDIS_PORT`.
   redis:
     host: ${REDIS_HOST:redis}
     port: ${REDIS_PORT:6379}

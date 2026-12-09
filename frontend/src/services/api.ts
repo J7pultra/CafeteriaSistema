@@ -1,8 +1,13 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { ApiErrorResponse, ApiResponse, PagedResponse } from '../types'
 
+/** URL base del backend REST configurable por entorno Vite (en producción proxied por Nginx). */
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
+/**
+ * Genera un identificador único de correlación (`X-Correlation-Id`) de 16 caracteres
+ * para trazar una solicitud HTTP desde el navegador hasta Backend y Auditoría.
+ */
 export const generateCorrelationId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -10,12 +15,14 @@ export const generateCorrelationId = (): string => {
   return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** Comprueba mediante type guard si el payload sigue el sobre estándar {@link ApiResponse}. */
 export const isApiEnvelope = <T>(payload: unknown): payload is ApiResponse<T> => {
   if (!payload || typeof payload !== 'object') return false
   const record = payload as Record<string, unknown>
   return typeof record.success === 'boolean' && 'data' in record && 'status' in record
 }
 
+/** Extrae el campo `data` cuando la respuesta viene envuelta en {@link ApiResponse}. */
 export const unwrapApiResponse = <T>(payload: ApiResponse<T> | T): T => {
   if (isApiEnvelope<T>(payload)) {
     return payload.data
@@ -23,6 +30,7 @@ export const unwrapApiResponse = <T>(payload: ApiResponse<T> | T): T => {
   return payload
 }
 
+/** Normaliza respuestas paginadas de Spring Data asegurando arreglos y metadatos consistentes. */
 export const unwrapPagedResponse = <T>(
   payload: ApiResponse<PagedResponse<T>> | PagedResponse<T>
 ): PagedResponse<T> => {
@@ -40,6 +48,7 @@ export const unwrapPagedResponse = <T>(
   }
 }
 
+/** Extrae mensaje legible, `errorCode`, `traceId` y detalle de validación desde errores Axios o genéricos. */
 export const extractApiError = (
   error: unknown,
   fallbackMessage = 'Ocurrió un error al comunicarse con el servidor.'
@@ -61,6 +70,7 @@ export const extractApiError = (
   return { message: fallbackMessage }
 }
 
+/** Instancia Axios compartida para consumir endpoints REST del backend Java. */
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -69,12 +79,14 @@ export const api = axios.create({
   timeout: 15000,
 })
 
+// Estado de sincronización para evitar múltiples refresh simultáneos ante ráfagas HTTP 401
 let isRefreshing = false
 let failedQueue: Array<{
   resolve: (value?: unknown) => void
   reject: (reason?: unknown) => void
 }> = []
 
+/** Resuelve o rechaza las peticiones encoladas una vez concluido el ciclo de refresh token. */
 const processQueue = (error: Error | null) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -86,7 +98,7 @@ const processQueue = (error: Error | null) => {
   failedQueue = []
 }
 
-// Request Interceptor: Attach JWT Token & X-Correlation-Id
+// Interceptor de salida: adjunta token Bearer JWT y cabecera X-Correlation-Id
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem('coffee_access_token')
@@ -101,7 +113,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
-// Response Interceptor: Handle ErrorResponse & auto-refresh on 401
+// Interceptor de respuesta: ante HTTP 401 renueva Access Token y reintenta peticiones en cola
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {

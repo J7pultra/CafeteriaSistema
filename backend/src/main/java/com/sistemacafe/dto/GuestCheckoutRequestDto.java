@@ -16,6 +16,9 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * DTO de entrada para procesar compras directas de invitados sin cuenta registrada previa.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

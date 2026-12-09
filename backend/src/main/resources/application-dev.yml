@@ -1,22 +1,36 @@
+# ==============================================================================
+# Rol arquitectónico: Perfil de desarrollo local (`dev`) para ejecución ágil y
+# pruebas sin infraestructura externa de PostgreSQL. Sobrescribe el datasource
+# base con una base H2 en memoria en modo de compatibilidad PostgreSQL.
+# ==============================================================================
+
 spring:
   datasource:
+    # `MODE=PostgreSQL` alinea sintaxis SQL y restricciones con producción;
+    # `DB_CLOSE_DELAY=-1` mantiene el esquema vivo mientras la JVM siga activa.
     url: jdbc:h2:mem:sistemacafe_dev;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
     hikari:
       pool-name: CoffeeDevHikariPool
+      # Pool reducido acorde a entorno local de un único desarrollador.
       maximum-pool-size: 10
       minimum-idle: 2
+
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
+      # Recrea el esquema completo en cada arranque para garantizar estado limpio en dev.
       ddl-auto: create-drop
+    # Expone consultas SQL formateadas en consola para depuración de repositorios JPA.
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+
   h2:
     console:
+      # Consola web de inspección SQL habilitada exclusivamente bajo el perfil `dev`.
       enabled: true
       path: /h2-console

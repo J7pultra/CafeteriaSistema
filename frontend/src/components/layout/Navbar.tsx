@@ -3,16 +3,25 @@ import { useLocation, Link } from 'react-router-dom'
 import { User as UserIcon, Menu } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
+/**
+ * Propiedades de la barra superior {@link Navbar}.
+ */
 interface NavbarProps {
   onOpenMobileMenu?: () => void
 }
 
+/**
+ * Barra superior contextual del layout autenticado.
+ * Muestra el disparador del menú móvil, el título dinámico de la ruta actual según el rol
+ * y la píldora de sesión activa con nombre de usuario y rol asignado.
+ */
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenMobileMenu,
 }) => {
   const { user, hasRole } = useAuth()
   const location = useLocation()
 
+  // Traduce la ruta activa a un título contextual (diferenciando vista de catálogo admin vs barista)
   const getSectionTitle = (path: string): string => {
     if (path.startsWith('/dashboard')) return 'Dashboard'
     if (path.startsWith('/catalog')) return hasRole('ROLE_ADMIN') ? 'Productos' : 'Disponibilidad'
@@ -29,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const sectionTitle = getSectionTitle(location.pathname)
 
+  // Etiqueta legible del rol principal para mostrar en la píldora derecha
   const roleLabel = hasRole('ROLE_ADMIN')
     ? 'Administrador'
     : hasRole('ROLE_BARISTA')
@@ -37,6 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="top-bar">
+      {/* Izquierda: botón de menú móvil y título animado de la sección actual */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {onOpenMobileMenu && (
           <button
@@ -59,6 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </h2>
       </div>
 
+      {/* Derecha: badge de usuario autenticado en línea o enlace de acceso */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {user ? (
           <div

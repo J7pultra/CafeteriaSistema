@@ -33,12 +33,20 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
+    /** Umbral por defecto de existencias para considerar un producto en estado crítico. */
     private static final int DEFAULT_LOW_STOCK_THRESHOLD = 10;
+    /** Prefijo corporativo para SKUs autogenerados cuando el usuario no proporciona uno. */
     private static final String SKU_PREFIX = "PRD-";
 
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
 
+    /**
+     * Crea un producto nuevo validando/autogenerando el SKU y purgando cachés de listado, stock bajo y métricas.
+     *
+     * @param requestDto datos comerciales e iniciales del producto.
+     * @return DTO del producto recién persistido.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.CREATE, entity = "Product")
@@ -48,12 +56,20 @@ public class ProductServiceImpl implements ProductService {
             @CacheEvict(value = "dashboard_metrics", allEntries = true)
     })
     public ProductResponseDto createProduct(ProductRequestDto requestDto) {
+        // Garantizar un SKU único normalizado en mayúsculas antes del mapeo
         requestDto.setSku(resolveSkuForCreation(requestDto.getSku()));
         Product product = productMapper.toEntity(requestDto);
         Product saved = productRepository.save(product);
         return productMapper.toResponseDto(saved);
     }
 
+    /**
+     * Actualiza un producto existente comprobando unicidad de SKU e invalidando su caché individual y listados.
+     *
+     * @param id         identificador del producto a modificar.
+     * @param requestDto nuevos valores de catálogo e inventario.
+     * @return DTO actualizado tras guardar en base de datos.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.UPDATE, entity = "Product")
@@ -73,6 +89,7 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toResponseDto(updated);
     }
 
+    /** Consulta un producto por ID utilizando la caché distribuida {@code product_detail}. */
     @Override
     @Transactional(readOnly = true)
     @Cacheable(value = "product_detail", key = "'id:' + #id")
@@ -80,6 +97,7 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toResponseDto(findProductOrThrow(id));
     }
 
+    /** Consulta un producto por SKU normalizado utilizando la caché distribuida {@code product_detail}. */
     @Override
     @Transactional(readOnly = true)
     @Cacheable(value = "product_detail", key = "'sku:' + #sku.toUpperCase().trim()")
@@ -90,6 +108,7 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", "sku", sku));
     }
 
+    /** Lista productos paginados, filtrando por categoría si se indica o solo los activos por defecto. */
     @Override
     @Transactional(readOnly = true)
     public Page<ProductResponseDto> getAllProducts(ProductCategory category, Pageable pageable) {
@@ -99,6 +118,7 @@ public class ProductServiceImpl implements ProductService {
         return page.map(productMapper::toResponseDto);
     }
 
+    /** Busca productos activos por coincidencia de texto en nombre, descripción o SKU. */
     @Override
     @Transactional(readOnly = true)
     public Page<ProductResponseDto> searchProducts(String keyword, Pageable pageable) {
@@ -106,6 +126,13 @@ public class ProductServiceImpl implements ProductService {
                 .map(productMapper::toResponseDto);
     }
 
+    /**
+     * Ajusta el inventario del producto (ADD o REDUCE), auditando la operación e invalidando cachés dependientes.
+     *
+     * @param id             identificador del producto.
+     * @param stockUpdateDto operación y cantidad a sumar o descontar.
+     * @return producto con existencias actualizadas.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.STOCK_ADJUST, entity = "Product")
@@ -122,6 +149,7 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toResponseDto(saved);
     }
 
+    /** Devuelve productos activos cuyo stock sea menor o igual al umbral indicado (10 por defecto), con caché. */
     @Override
     @Transactional(readOnly = true)
     @Cacheable(value = "low_stock_products", key = "#threshold != null ? #threshold : 10")
@@ -133,6 +161,7 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
     }
 
+    /** Realiza borrado lógico del producto (`active = false`) y limpia cachés asociadas. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.DELETE, entity = "Product")
@@ -148,11 +177,13 @@ public class ProductServiceImpl implements ProductService {
         productRepository.save(product);
     }
 
+    /** Recupera el producto por ID o lanza {@link ResourceNotFoundException}. */
     private Product findProductOrThrow(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto", "id", id));
     }
 
+    /** Valida unicidad del SKU recibido o genera uno irrepetible si viene vacío. */
     private String resolveSkuForCreation(String rawSku) {
         if (rawSku == null || rawSku.isBlank()) {
             return generateUniqueSku();
@@ -164,6 +195,7 @@ public class ProductServiceImpl implements ProductService {
         return normalizedSku;
     }
 
+    /** Bucle de respaldo para evitar colisiones de SKU aleatorio en base de datos. */
     private String generateUniqueSku() {
         String candidate = buildRandomSku();
         while (productRepository.existsBySku(candidate)) {
@@ -172,10 +204,12 @@ public class ProductServiceImpl implements ProductService {
         return candidate;
     }
 
+    /** Construye un SKU aleatorio con prefijo {@code PRD-} y 8 caracteres hexadecimales. */
     private String buildRandomSku() {
         return SKU_PREFIX + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
+    /** Comprueba que un cambio de SKU en actualización no colisione con otro producto existente. */
     private void validateSkuUniquenessOnUpdate(Product product, String rawSku) {
         if (rawSku == null || rawSku.isBlank()) {
             return;
@@ -187,6 +221,7 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
+    /** Ejecuta incremento o descuento de stock verificando disponibilidad antes de restar. */
     private void applyStockOperation(Product product, ProductStockUpdateDto stockUpdateDto) {
         if (stockUpdateDto.getOperation() == ProductStockUpdateDto.StockOperation.ADD) {
             product.addStock(stockUpdateDto.getQuantity());

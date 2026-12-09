@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
-  Send,
   Coffee,
   ShieldAlert,
   ShieldCheck,
@@ -8,11 +7,18 @@ import {
   Bot,
   User as UserIcon,
   RotateCcw,
+  Headphones,
+  Mic,
+  AudioLines,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import chatService, { type ChatMessage } from '../services/chatService'
+import chatService, { type ChatMessage, type UIAction } from '../services/chatService'
 import useSommelierActionDispatcher from '../hooks/useSommelierActionDispatcher'
+import useVoiceAssistant from '../hooks/useVoiceAssistant'
+import VoiceChatInputBar from '../components/common/VoiceChatInputBar'
+
+const getNowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 export const ChatPage: React.FC = () => {
   const { user } = useAuth()
@@ -25,21 +31,21 @@ export const ChatPage: React.FC = () => {
 
   const roleConfig = isAdmin
     ? {
-      title: 'Asistente de Operaciones',
-      subtitle: 'Supervisión de catálogo, existencias y pedidos de cafetería en tiempo real',
-      welcome: `Hola ${user?.username || 'Administrador'}. Soy el asistente de operaciones de Sistema Café. Puedo reportarte el estado de inventario, consultar productos registrados o revisar pedidos. ¿En qué te colaboro hoy?`,
-      suggestions: [
-        '¿Cuántos productos tienen registrados?',
-        'Reporte de productos con stock bajo',
-        'Resumen de ventas y pedidos',
-        'Consultar disponibilidad de cafetería',
-      ],
-    }
+        title: 'Asistente de Operaciones',
+        subtitle: 'Supervisión de catálogo, existencias y pedidos de cafetería en tiempo real',
+        welcome: `¡Hola ${user?.username || ''}! ¿Cómo va todo? Dime si necesitas revisar el inventario, ver las ventas de hoy o consultar algún pedido.`,
+        suggestions: [
+          '¿Cuántos productos tienen registrados?',
+          'Reporte de productos con stock bajo',
+          'Resumen de ventas y pedidos',
+          'Consultar disponibilidad de cafetería',
+        ],
+      }
     : isBarista
-      ? {
+    ? {
         title: 'Asistente de Barra',
         subtitle: 'Consulta de disponibilidad de productos y comandas en tiempo real',
-        welcome: `Hola ${user?.username || 'Barista'}. Estoy a tu disposición para consultar pedidos en preparación o disponibilidad de insumos en la cafetería. ¿Qué consulta deseas realizar?`,
+        welcome: `¡Hola ${user?.username || 'colega'}! ¿Cómo va el turno? Si necesitas ver qué pedidos están en preparación o chequear el stock de algo en barra, me avisas.`,
         suggestions: [
           '¿Qué productos hay en el catálogo?',
           'Pedidos en preparación',
@@ -47,10 +53,10 @@ export const ChatPage: React.FC = () => {
           'Ver pedidos pendientes',
         ],
       }
-      : {
+    : {
         title: 'Soporte y Atención',
         subtitle: 'Consulta de menú, recomendaciones y estado de tus pedidos',
-        welcome: `Hola ${user?.username || ''}. Bienvenido a Sistema Café. Puedo ayudarte con información sobre nuestro menú de bebidas calientes, frías y repostería artesanal.`,
+        welcome: `¡Hola${user?.username ? ` ${user.username}` : ''}! Qué gusto tenerte en Sistema Café. ¿Qué se te antoja hoy? Puedo recomendarte bebidas, postres o revisar cómo va tu pedido.`,
         suggestions: [
           '¿Qué bebidas calientes tienen disponibles?',
           'Opciones de repostería artesanal',
@@ -59,18 +65,55 @@ export const ChatPage: React.FC = () => {
         ],
       }
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome-1',
       sender: 'assistant',
       text: roleConfig.welcome,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: getNowTime(),
       riskLevel: 'SAFE',
     },
   ])
   const [input, setInput] = useState('')
+  const [manualTyping, setManualTyping] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [statusLabel, setStatusLabel] = useState('Consultando información...')
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const sseAbortRef = useRef<AbortController | null>(null)
+  const activeRequestIdRef = useRef<number>(0)
+  const handleSendRef = useRef<(messageText?: string) => void | Promise<void>>(() => {})
+
+  const {
+    voiceModeEnabled,
+    voiceState,
+    liveTranscript,
+    micLevel,
+    isRecordingVad,
+    isTranscribing,
+    isMicPaused,
+    isPushToTalkActive,
+    voiceNotice,
+    toggleVoiceMode,
+    toggleMicPause,
+    startPushToTalk,
+    endPushToTalk,
+    feedStreamDelta,
+    flushStreamSpeech,
+    interruptSpeech,
+    markThinkingStart,
+    markTurnFinished,
+    notifyUserTyping,
+    clearLiveTranscript,
+  } = useVoiceAssistant({
+    onAutoSendMessage: (transcript) => handleSendRef.current(transcript),
+    onInterruptStream: () => {
+      activeRequestIdRef.current += 1
+      sseAbortRef.current?.abort()
+      sseAbortRef.current = null
+      setLoading(false)
+    },
+    isRequestLoading: loading,
+  })
 
   const scrollToBottom = () => {
     if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
@@ -84,18 +127,28 @@ export const ChatPage: React.FC = () => {
 
   const handleSend = async (messageText?: string) => {
     const textToSend = (messageText ?? input).trim()
-    if (!textToSend || loading) return
+    if (!textToSend || (loading && !voiceModeEnabled)) return
+
+    interruptSpeech({ abortStream: true })
+
+    const reqId = ++activeRequestIdRef.current
+    const streamController = new AbortController()
+    sseAbortRef.current = streamController
+    const voiceTurnId = markThinkingStart()
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: 'user',
       text: textToSend,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: getNowTime(),
     }
 
     setMessages((prev) => [...prev, userMsg])
-    setInput('')
+    if (!messageText) setInput('')
+    setManualTyping(false)
+    clearLiveTranscript()
     setLoading(true)
+    setStatusLabel('Consultando información...')
 
     try {
       const currentCart = cart.map((item) => ({
@@ -104,59 +157,185 @@ export const ChatPage: React.FC = () => {
         quantity: item.quantity,
         price: Number(item.product.unitPrice ?? item.product.price ?? 0),
       }))
-      const response = await chatService.sendMessage(textToSend, currentCart)
 
-      const assistantMsg: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        sender: 'assistant',
-        text: response.reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        toolUsed: response.toolUsed,
-        toolData: response.toolData,
-        ui_actions: response.ui_actions,
-        riskLevel: response.riskLevel,
-        blockedByShield: response.blockedByShield,
-      }
+      if (typeof chatService.streamMessage === 'function') {
+        const streamMsgId = `assistant-${Date.now()}`
+        let inserted = false
+        let actionsDispatched = false
+        let rafPending = false
+        let latestText = ''
 
-      setMessages((prev) => [...prev, assistantMsg])
+        const flushText = () => {
+          rafPending = false
+          const textSnapshot = latestText
+          setMessages((prev) => {
+            if (!inserted) {
+              inserted = true
+              return [
+                ...prev,
+                {
+                  id: streamMsgId,
+                  sender: 'assistant',
+                  text: textSnapshot,
+                  timestamp: getNowTime(),
+                  riskLevel: 'SAFE',
+                  isStreaming: true,
+                },
+              ]
+            }
+            return prev.map((m) => (m.id === streamMsgId ? { ...m, text: textSnapshot } : m))
+          })
+        }
 
-      // 1. Direct Global Cart Synchronization via tool_results (Single Atomic Addition)
-      if (response.tool_results && response.tool_results.length > 0) {
-        for (const tr of response.tool_results) {
-          if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
-            const qty = Number(tr.payload.quantity) || 1
-            addToCart(tr.payload, qty)
+        const response = await chatService.streamMessage(
+          textToSend,
+          currentCart,
+          {
+            onStatus: (st) => {
+              if (st.stage === 'executing_tools' && st.tools && st.tools.length > 0) {
+                setStatusLabel(`Ejecutando ${st.tools.join(', ')}...`)
+              }
+            },
+            onToken: (delta, accumulated) => {
+              latestText = accumulated
+              if (activeRequestIdRef.current === reqId) {
+                setLoading(false)
+              }
+              feedStreamDelta(delta, voiceTurnId)
+              if (!inserted || typeof window.requestAnimationFrame !== 'function') {
+                flushText()
+              } else if (!rafPending) {
+                rafPending = true
+                window.requestAnimationFrame(flushText)
+              }
+            },
+            onUiActions: (actions: UIAction[]) => {
+              if (!actionsDispatched && actions.length > 0) {
+                actionsDispatched = true
+                dispatchActions(actions)
+              }
+            },
+          },
+          streamController.signal,
+          voiceModeEnabled
+        )
+
+        flushStreamSpeech(voiceTurnId)
+        markTurnFinished(voiceTurnId)
+
+        setMessages((prev) => {
+          const finalMsg: ChatMessage = {
+            id: streamMsgId,
+            sender: 'assistant',
+            text: response.reply || latestText,
+            timestamp: getNowTime(),
+            toolUsed: response.toolUsed,
+            toolData: response.toolData,
+            ui_actions: response.ui_actions,
+            riskLevel: response.riskLevel,
+            blockedByShield: response.blockedByShield,
+            isStreaming: false,
+          }
+          if (!inserted) {
+            return [...prev, finalMsg]
+          }
+          return prev.map((m) => (m.id === streamMsgId ? finalMsg : m))
+        })
+
+        if (response.tool_results && response.tool_results.length > 0) {
+          for (const tr of response.tool_results) {
+            if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
+              const qty = Number(tr.payload.quantity) || 1
+              addToCart(tr.payload, qty)
+            }
           }
         }
-      }
+        if (!actionsDispatched && response.ui_actions && response.ui_actions.length > 0) {
+          dispatchActions(response.ui_actions)
+        }
+      } else {
+        const response = await chatService.sendMessage(textToSend, currentCart, voiceModeEnabled)
+        feedStreamDelta(response.reply, voiceTurnId)
+        flushStreamSpeech(voiceTurnId)
+        markTurnFinished(voiceTurnId)
 
-      // 2. Co-Navigation & Visual Actions
-      if (response.ui_actions && response.ui_actions.length > 0) {
-        dispatchActions(response.ui_actions)
+        const assistantMsg: ChatMessage = {
+          id: `assistant-${Date.now()}`,
+          sender: 'assistant',
+          text: response.reply,
+          timestamp: getNowTime(),
+          toolUsed: response.toolUsed,
+          toolData: response.toolData,
+          ui_actions: response.ui_actions,
+          riskLevel: response.riskLevel,
+          blockedByShield: response.blockedByShield,
+        }
+
+        setMessages((prev) => [...prev, assistantMsg])
+
+        if (response.tool_results && response.tool_results.length > 0) {
+          for (const tr of response.tool_results) {
+            if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
+              const qty = Number(tr.payload.quantity) || 1
+              addToCart(tr.payload, qty)
+            }
+          }
+        }
+
+        if (response.ui_actions && response.ui_actions.length > 0) {
+          dispatchActions(response.ui_actions)
+        }
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        markTurnFinished(voiceTurnId)
+        setMessages((prev) =>
+          prev
+            .filter((m) => !(m.isStreaming && !m.text.trim()))
+            .map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m))
+        )
+        return
+      }
+      markTurnFinished(voiceTurnId)
       setMessages((prev) => [
         ...prev,
         {
           id: `assistant-err-${Date.now()}`,
           sender: 'assistant',
-          text: 'Lo siento, ocurrió un error de comunicación con el motor de IA. Por favor intenta nuevamente.',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          text:
+            err instanceof Error && err.message.trim()
+              ? err.message
+              : 'Lo siento, ocurrió un error de comunicación con el motor de IA. Por favor intenta nuevamente.',
+          timestamp: getNowTime(),
           riskLevel: 'SAFE',
         },
       ])
     } finally {
-      setLoading(false)
+      if (sseAbortRef.current === streamController) {
+        sseAbortRef.current = null
+      }
+      if (activeRequestIdRef.current === reqId) {
+        setLoading(false)
+      }
     }
   }
 
+  useEffect(() => {
+    handleSendRef.current = handleSend
+  })
+
   const handleReset = () => {
+    interruptSpeech({ abortStream: true })
+    setInput('')
+    setManualTyping(false)
+    clearLiveTranscript()
+    void chatService.resetSession?.()
     setMessages([
       {
         id: `welcome-${Date.now()}`,
         sender: 'assistant',
         text: '¡Conversación reiniciada! ¿Qué café te gustaría explorar o preparar hoy?',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: getNowTime(),
         riskLevel: 'SAFE',
       },
     ])
@@ -171,7 +350,6 @@ export const ChatPage: React.FC = () => {
         maxHeight: '880px',
       }}
     >
-      {/* Header */}
       <div
         className="card"
         style={{
@@ -184,6 +362,7 @@ export const ChatPage: React.FC = () => {
           gap: '12px',
           backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-color)',
+          flexShrink: 0,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -220,10 +399,51 @@ export const ChatPage: React.FC = () => {
             En Línea
           </span>
           <button
+            type="button"
+            onClick={() => {
+              setManualTyping(false)
+              clearLiveTranscript()
+              void toggleVoiceMode()
+            }}
+            className="btn btn-secondary btn-sm"
+            title={voiceModeEnabled ? 'Desactivar modo voz humana' : 'Activar modo voz humana'}
+            aria-label={voiceModeEnabled ? 'Desactivar modo voz humana' : 'Activar modo voz humana'}
+            aria-pressed={voiceModeEnabled}
+            data-testid="chatpage-voice-toggle"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              backgroundColor: voiceModeEnabled ? 'rgba(212, 163, 115, 0.18)' : undefined,
+              borderColor: voiceModeEnabled ? 'var(--accent-gold)' : undefined,
+              color: voiceModeEnabled ? 'var(--accent-gold)' : undefined,
+            }}
+          >
+            {!voiceModeEnabled ? (
+              <Headphones size={14} />
+            ) : voiceState === 'speaking' ? (
+              <span className="voice-wave-bars" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            ) : voiceState === 'thinking' ? (
+              <AudioLines size={14} className="spin" />
+            ) : (
+              <>
+                <Mic size={14} />
+                <span className="voice-pulse-dot" aria-hidden="true" />
+              </>
+            )}
+            <span>{voiceModeEnabled ? 'Voz Activa' : 'Modo Voz'}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleReset}
             className="btn btn-secondary btn-sm"
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             title="Reiniciar chat"
+            data-testid="chatpage-reset-btn"
           >
             <RotateCcw size={14} />
             <span>Limpiar</span>
@@ -231,7 +451,6 @@ export const ChatPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Suggestion Pills */}
       <div
         style={{
           display: 'flex',
@@ -239,13 +458,14 @@ export const ChatPage: React.FC = () => {
           overflowX: 'auto',
           paddingBottom: '10px',
           marginBottom: '10px',
+          flexShrink: 0,
         }}
       >
         {roleConfig.suggestions.map((sug, idx) => (
           <button
             key={idx}
             onClick={() => handleSend(sug)}
-            disabled={loading}
+            disabled={loading && !voiceModeEnabled}
             className={`animate-stagger stagger-${Math.min(idx + 1, 12)}`}
             style={{
               padding: '6px 12px',
@@ -272,11 +492,11 @@ export const ChatPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Messages Scroll Area */}
       <div
         className="card"
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
           padding: '20px',
           display: 'flex',
@@ -302,7 +522,6 @@ export const ChatPage: React.FC = () => {
                 alignSelf: isUser ? 'flex-end' : 'flex-start',
               }}
             >
-              {/* Sender label */}
               <div
                 style={{
                   display: 'flex',
@@ -329,7 +548,6 @@ export const ChatPage: React.FC = () => {
                 <span>• {msg.timestamp}</span>
               </div>
 
-              {/* Message Bubble */}
               <div
                 style={{
                   padding: '14px 18px',
@@ -337,8 +555,8 @@ export const ChatPage: React.FC = () => {
                   backgroundColor: isUser
                     ? 'var(--accent-gold)'
                     : isBlocked
-                      ? 'rgba(230, 57, 70, 0.15)'
-                      : 'var(--bg-card)',
+                    ? 'rgba(230, 57, 70, 0.15)'
+                    : 'var(--bg-card)',
                   color: isUser ? '#1a120c' : 'var(--text-primary)',
                   fontWeight: isUser ? 600 : 400,
                   fontSize: '0.92rem',
@@ -346,8 +564,8 @@ export const ChatPage: React.FC = () => {
                   border: isBlocked
                     ? '1px solid var(--accent-red)'
                     : isUser
-                      ? 'none'
-                      : '1px solid var(--border-color)',
+                    ? 'none'
+                    : '1px solid var(--border-color)',
                   boxShadow: 'var(--shadow-sm)',
                   whiteSpace: 'pre-line',
                 }}
@@ -382,8 +600,7 @@ export const ChatPage: React.FC = () => {
                 })}
               </div>
 
-              {/* Tool Execution & Risk Badges */}
-              {!isUser && (msg.toolUsed || msg.riskLevel) && (
+              {!isUser && !msg.isStreaming && (msg.toolUsed || msg.riskLevel) && (
                 <div
                   style={{
                     display: 'flex',
@@ -471,57 +688,45 @@ export const ChatPage: React.FC = () => {
               <span className="typing-dot" />
               <span className="typing-dot" />
             </span>
-            <span>Consultando información...</span>
+            <span>{statusLabel}</span>
           </div>
         )}
 
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          handleSend()
+      <VoiceChatInputBar
+        value={input}
+        liveTranscript={liveTranscript}
+        manualTyping={manualTyping}
+        onManualChange={(val) => {
+          setManualTyping(val.trim().length > 0)
+          setInput(val)
+          clearLiveTranscript()
+          notifyUserTyping(val)
         }}
-        style={{
-          marginTop: '14px',
-          display: 'flex',
-          gap: '10px',
-        }}
-      >
-        <input
-          type="text"
-          className="form-input"
-          style={{
-            flex: 1,
-            padding: '14px 18px',
-            fontSize: '0.95rem',
-            backgroundColor: 'var(--bg-card)',
-          }}
-          placeholder="Escribe tu consulta (ej. 'cuántos productos hay registrados')..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={loading}
-          data-testid="chat-input"
-        />
-
-        <button
-          type="submit"
-          className="btn btn-primary"
-          style={{
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-          disabled={loading || !input.trim()}
-          data-testid="chat-send-btn"
-        >
-          <Send size={18} />
-          <span>Enviar</span>
-        </button>
-      </form>
+        onSubmit={() => void handleSend()}
+        onInterrupt={() => interruptSpeech({ abortStream: true })}
+        voiceModeEnabled={voiceModeEnabled}
+        voiceState={voiceState}
+        micLevel={micLevel}
+        isRecordingVad={isRecordingVad}
+        isTranscribing={isTranscribing}
+        isMicPaused={isMicPaused}
+        isPushToTalkActive={isPushToTalkActive}
+        onToggleMicPause={toggleMicPause}
+        onStartPushToTalk={startPushToTalk}
+        onEndPushToTalk={endPushToTalk}
+        voiceNotice={voiceNotice}
+        loading={loading}
+        defaultPlaceholder="Escribe tu consulta (ej. 'cuántos productos hay registrados')..."
+        compact={false}
+        inputTestId="chat-input"
+        boxTestId="chatpage-voice-input-box"
+        sendBtnTestId="chat-send-btn"
+        stopBtnTestId="chatpage-voice-stop-btn"
+        micBtnTestId="chatpage-voice-mic-btn"
+      />
     </div>
   )
 }

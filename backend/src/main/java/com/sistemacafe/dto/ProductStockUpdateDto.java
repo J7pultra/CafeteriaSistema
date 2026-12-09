@@ -9,6 +9,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada para incrementar ({@code ADD}) o reducir ({@code REDUCE}) inventario de un producto.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,6 +20,7 @@ import lombok.Setter;
 @Schema(description = "Datos para actualización incremental o decremento de inventario")
 public class ProductStockUpdateDto {
 
+    /** Tipos de ajuste de inventario soportados. */
     public enum StockOperation {
         ADD,
         REDUCE

@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { AuthContext } from './AuthContext'
 
+/**
+ * Representación normalizada de un producto dentro del carrito de compras.
+ * Unifica propiedades provenientes del catálogo REST y de payloads emitidos por herramientas MCP.
+ */
 export interface CartProduct {
   id: number
   sku: string
@@ -17,11 +21,18 @@ export interface CartProduct {
   imageUrl?: string
 }
 
+/**
+ * Línea individual del carrito formada por el producto normalizado y su cantidad solicitada.
+ */
 export interface CartItem {
   product: CartProduct
   quantity: number
 }
 
+/**
+ * Contrato público del contexto del carrito (`CartContext`).
+ * Gestiona estado persistente por usuario, drawer lateral, animaciones y eventos de Sommelier AI.
+ */
 interface CartContextType {
   cart: CartItem[]
   isCartOpen: boolean
@@ -42,9 +53,17 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
 const LEGACY_CART_STORAGE_KEY = 'coffee_cart'
+
+/**
+ * Calcula la clave de `localStorage` aislada por cuenta (`coffee_cart:<username>` o `coffee_cart:guest`).
+ */
 const getCartStorageKey = (username?: string | null): string =>
   username ? `coffee_cart:${username}` : 'coffee_cart:guest'
 
+/**
+ * Lee de forma segura el arreglo de ítems del carrito desde `localStorage`.
+ * Devuelve un arreglo vacío ante JSON corrupto o entornos sin almacenamiento disponible.
+ */
 const readStoredCart = (storageKey: string): CartItem[] => {
   try {
     const saved = localStorage.getItem(storageKey)
@@ -53,11 +72,16 @@ const readStoredCart = (storageKey: string): CartItem[] => {
       return Array.isArray(parsed) ? parsed : []
     }
   } catch {
-    // ignore JSON parse error
+    // Ignorar errores de parseo JSON en almacenamiento corrupto
   }
   return []
 }
 
+/**
+ * Proveedor global del carrito de compras con aislamiento multi-usuario en `localStorage`,
+ * límites por stock disponible, partículas visuales hacia el carrito y puente de eventos
+ * con el asistente Sommelier AI (`sommelier:add-to-cart`, `sommelier:open-cart`, `sommelier:close-cart`).
+ */
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const authCtx = useContext(AuthContext)
   const storageKey = getCartStorageKey(authCtx?.user?.username)
@@ -69,10 +93,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [lastAddedAt, setLastAddedAt] = useState<number>(0)
   const [lastAddedProductId, setLastAddedProductId] = useState<number | null>(null)
 
+  /**
+   * Emite el evento `cart:fly-item` con las coordenadas de origen para animar la partícula al carrito.
+   */
   const triggerFlyToCart = useCallback(
     (sourceEl?: HTMLElement | null, imageUrl?: string, label?: string) => {
       try {
+        // Paso 1: Capturar bounding box del elemento origen si existe en el DOM
         const rect = sourceEl?.getBoundingClientRect()
+        // Paso 2: Notificar al componente visual encargado de la trayectoria animada
         window.dispatchEvent(
           new CustomEvent('cart:fly-item', {
             detail: {
@@ -90,20 +119,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           })
         )
       } catch {
-        // Safe noop in non-DOM tests
+        // Operación segura sin efecto en pruebas sin DOM completo
       }
     },
     []
   )
 
-  // Reset guest cart on explicit logout so previous user items never leak
+  // Paso 1: Restablecer carrito de invitado al recibir 'auth:logout' para evitar fugas entre sesiones
   useEffect(() => {
     const handleAuthLogout = () => {
       try {
         localStorage.removeItem(LEGACY_CART_STORAGE_KEY)
         localStorage.removeItem('coffee_cart:guest')
       } catch {
-        // ignore
+        // Ignorar indisponibilidad de almacenamiento
       }
       setIsCartOpen(false)
       setCart([])
@@ -115,7 +144,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
-  // Persist cart to account-scoped localStorage, or switch cart cleanly when account changes
+  // Paso 2: Persistir cambios en la clave del usuario activo o recargar carrito al cambiar de cuenta
   useEffect(() => {
     if (loadedKeyRef.current !== storageKey) {
       loadedKeyRef.current = storageKey
@@ -126,17 +155,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       localStorage.setItem(storageKey, JSON.stringify(cart))
     } catch {
-      // storage unavailable
+      // Almacenamiento local no disponible (modo privado o cuota excedida)
     }
   }, [cart, storageKey])
 
   const openCart = useCallback(() => setIsCartOpen(true), [])
   const closeCart = useCallback(() => setIsCartOpen(false), [])
 
+  /**
+   * Agrega un producto al carrito normalizando campos bilingües (ES/EN) y respetando el tope de stock.
+   */
   const addToCart = useCallback((productOrPayload: any, quantity: number = 1) => {
     if (!productOrPayload) return
 
-    // Normalize from diverse sources (Product entity or MCP toolResult payload)
+    // Paso 1: Normalizar payload heterogéneo (entidad Product REST o resultado de herramienta MCP)
     const raw = productOrPayload.product || productOrPayload
     const id = Number(raw.id || raw.productId || 1)
     const name = String(raw.name || raw.nombre || 'Café de Especialidad')
@@ -160,9 +192,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active: true,
     }
 
+    // Paso 2: Registrar marcas de feedback visual para resaltado del badge y tarjeta
     setLastAddedProductId(id)
     setLastAddedAt(Date.now())
 
+    // Paso 3: Acumular cantidad si el producto ya existe o insertarlo limitado por stockQuantity
     setCart((prev) => {
       const existingIndex = prev.findIndex((item) => item.product.id === id)
       if (existingIndex > -1) {
@@ -178,21 +212,27 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [...prev, { product: normalizedProduct, quantity: Math.min(quantity, stockQuantity) }]
     })
 
-    // Automatically trigger flying particle from matching product card if present in DOM
+    // Paso 4: Disparar animación de vuelo automáticamente si la tarjeta del producto está en el DOM
     try {
       const cardEl = document.getElementById(`product-card-${id}`)
       if (cardEl) {
         triggerFlyToCart(cardEl, normalizedProduct.imageUrl, name)
       }
     } catch {
-      // Safe noop
+      // Operación segura sin efecto si no hay acceso al DOM
     }
   }, [triggerFlyToCart])
 
+  /**
+   * Elimina completamente un producto del carrito por su identificador.
+   */
   const removeFromCart = useCallback((productId: number) => {
     setCart((prev) => prev.filter((item) => item.product.id !== productId))
   }, [])
 
+  /**
+   * Ajusta la cantidad de un ítem existente sumando `delta`, eliminándolo si llega a 0 o menos.
+   */
   const updateQuantity = useCallback((productId: number, delta: number) => {
     setCart((prev) =>
       prev
@@ -212,11 +252,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     )
   }, [])
 
+  /**
+   * Vacía todos los artículos del carrito actual.
+   */
   const clearCart = useCallback(() => {
     setCart([])
   }, [])
 
-  // Subtotal & Total Items calculation
+  // Cálculo memorizado de subtotal monetario y conteo total de unidades
   const subtotal = useMemo(() => {
     return cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0)
   }, [cart])
@@ -225,7 +268,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return cart.reduce((acc, item) => acc + item.quantity, 0)
   }, [cart])
 
-  // Custom Event Listeners for Sommelier AI Co-Navigation & Chat sync
+  // Paso 3: Escuchar eventos personalizados emitidos por el Sommelier AI para co-navegación del carrito
   useEffect(() => {
     const handleCartAdd = (e: any) => {
       const detail = e.detail
@@ -273,6 +316,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   )
 }
 
+/**
+ * Hook de acceso al carrito global; exige estar montado dentro de `CartProvider`.
+ */
 export const useCart = (): CartContextType => {
   const context = useContext(CartContext)
   if (!context) {

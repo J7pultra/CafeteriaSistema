@@ -2,22 +2,41 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   X,
-  Send,
   MessageSquare,
   RotateCcw,
+  Headphones,
+  Mic,
+  AudioLines,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
-import chatService, { type ChatMessage } from '../../services/chatService'
+import chatService, { type ChatMessage, type UIAction } from '../../services/chatService'
 import useSommelierActionDispatcher from '../../hooks/useSommelierActionDispatcher'
+import useVoiceAssistant from '../../hooks/useVoiceAssistant'
+import VoiceChatInputBar from './VoiceChatInputBar'
 
+/**
+ * Formatea la hora actual en HH:MM para sellar cada burbuja de mensaje del widget.
+ */
+const getNowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * Widget flotante global de asistencia conversacional y multimodal (texto + voz).
+ * Se adapta dinámicamente al rol autenticado (`ROLE_ADMIN`, `ROLE_BARISTA`, `ROLE_CUSTOMER`),
+ * orquesta streaming SSE en tiempo real, reproducción TTS por oraciones, Barge-In,
+ * pausa/Push-to-Talk de micrófono y ejecución de acciones visuales en la UI (`ui_actions`).
+ * Se oculta automáticamente en `/chat` y cuando el drawer del carrito está abierto.
+ */
 export const FloatingChatWidget: React.FC = () => {
   const location = useLocation()
   const { user } = useAuth()
   const { cart, addToCart, isCartOpen } = useCart()
+  // Visibilidad de la ventana emergente del chat flotante
   const [isOpen, setIsOpen] = useState(false)
+  // Despachador de acciones UI emitidas por el Sommelier/Agente (navegación, resaltado, búsqueda)
   const { dispatchActions, isExecuting, statusMessage } = useSommelierActionDispatcher()
 
+  // Derivación del perfil activo y configuración de textos/sugerencias rápidas según rol
   const userRole = user?.roles?.[0] || 'ROLE_CUSTOMER'
   const isAdmin = userRole === 'ROLE_ADMIN'
   const isBarista = userRole === 'ROLE_BARISTA'
@@ -28,7 +47,7 @@ export const FloatingChatWidget: React.FC = () => {
         badge: 'Administración',
         buttonLabel: 'Asistente',
         welcome:
-          'Hola Administrador. Soy el asistente de operaciones de Sistema Café. Puedo ayudarte con consultas de inventario, métricas de ventas y estado de pedidos.',
+          '¡Hola! ¿Cómo va todo? Soy tu apoyo en operaciones de Sistema Café. Si quieres revisar el inventario, ver cómo van las ventas o chequear algún pedido, dime y lo vemos juntos.',
         chips: [
           'Reporte de stock bajo',
           'Resumen de ventas',
@@ -42,7 +61,7 @@ export const FloatingChatWidget: React.FC = () => {
         badge: 'Estación de Barra',
         buttonLabel: 'Asistente',
         welcome:
-          'Hola Barista. Estoy a tu disposición para ayudarte a consultar pedidos en preparación y disponibilidad de productos en el catálogo.',
+          '¡Hola! ¿Qué tal la barra hoy? Dime si quieres ver qué pedidos están en marcha o revisar el stock de algún producto.',
         chips: [
           'Pedidos en preparación',
           'Productos disponibles',
@@ -55,7 +74,7 @@ export const FloatingChatWidget: React.FC = () => {
         badge: 'Atención al Cliente',
         buttonLabel: 'Soporte',
         welcome:
-          'Hola. Bienvenido a Sistema Café. Puedo ayudarte a conocer nuestras bebidas calientes, frías y repostería artesanal.',
+          '¡Hola! Qué gusto saludarte por aquí. ¿Qué te provoca hoy? Te puedo contar sobre nuestras bebidas, postres o ayudarte con tu pedido.',
         chips: [
           'Ver bebidas calientes',
           'Opciones de repostería',
@@ -64,59 +83,141 @@ export const FloatingChatWidget: React.FC = () => {
         ],
       }
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  // Historial local de mensajes inicializado con la bienvenida contextual al rol
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'float-welcome',
       sender: 'assistant',
       text: roleConfig.welcome,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: getNowTime(),
       riskLevel: 'SAFE',
     },
   ])
+  // Texto escrito manualmente en la barra inferior
   const [input, setInput] = useState('')
+  // Indica si el usuario redacta manualmente para priorizar `input` sobre `liveTranscript`
+  const [manualTyping, setManualTyping] = useState(false)
+  // Bandera de espera mientras no llega el primer token SSE o la respuesta REST
   const [loading, setLoading] = useState(false)
+  // Marcador DOM al final del listado para auto-scroll suave
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  // Guarda el rol previo para regenerar el mensaje de bienvenida ante cambios de sesión/rol
+  const prevRoleRef = useRef<string>(userRole)
+  // AbortController del stream SSE vigente; permite cancelación inmediata al hacer Barge-In o reset
+  const sseAbortRef = useRef<AbortController | null>(null)
+  // Identificador incremental anti-cuelgues: evita que respuestas tardías o abortadas apaguen el `loading` de un turno más reciente
+  const activeRequestIdRef = useRef<number>(0)
+  // Puente mutable hacia `handleSend` para que los callbacks de voz siempre usen el estado actualizado de carrito y rol
+  const handleSendRef = useRef<(manualText?: string) => void | Promise<void>>(() => {})
 
+  // Hook maestro de voz: gestiona STT (Web Speech API con fallback automático a Whisper + VAD),
+  // reproducción TTS en cola por oración, pausa de micrófono y Push-to-Talk.
+  const {
+    voiceModeEnabled,
+    voiceState,
+    liveTranscript,
+    micLevel,
+    isRecordingVad,
+    isTranscribing,
+    isMicPaused,
+    isPushToTalkActive,
+    voiceNotice,
+    toggleVoiceMode,
+    turnOffVoiceMode,
+    toggleMicPause,
+    startPushToTalk,
+    endPushToTalk,
+    feedStreamDelta,
+    flushStreamSpeech,
+    interruptSpeech,
+    markThinkingStart,
+    markTurnFinished,
+    notifyUserTyping,
+    clearLiveTranscript,
+  } = useVoiceAssistant({
+    // Autoenvío al detectar pausa de silencio post-habla o al soltar Push-to-Talk
+    onAutoSendMessage: (transcript) => handleSendRef.current(transcript),
+    // Barge-In sobre SSE en vuelo: invalida el turno actual, aborta la conexión HTTP y libera el spinner
+    onInterruptStream: () => {
+      activeRequestIdRef.current += 1
+      sseAbortRef.current?.abort()
+      sseAbortRef.current = null
+      setLoading(false)
+    },
+    isRequestLoading: loading,
+  })
+
+  // Sincroniza el saludo inicial cuando cambia el usuario/rol autenticado
   useEffect(() => {
-    setMessages([
-      {
-        id: 'float-welcome',
-        sender: 'assistant',
-        text: roleConfig.welcome,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        riskLevel: 'SAFE',
-      },
-    ])
-  }, [userRole])
+    if (prevRoleRef.current !== userRole) {
+      prevRoleRef.current = userRole
+      setMessages([
+        {
+          id: 'float-welcome',
+          sender: 'assistant',
+          text: roleConfig.welcome,
+          timestamp: getNowTime(),
+          riskLevel: 'SAFE',
+        },
+      ])
+    }
+  }, [userRole, roleConfig.welcome])
 
+  // Desplaza la vista de conversación hasta el último mensaje o indicador de carga
   const scrollToBottom = () => {
     if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' })
     }
   }
 
+  // Mantiene el scroll al fondo al recibir tokens, cambiar estado de carga o abrir el widget
   useEffect(() => {
     if (isOpen) {
       scrollToBottom()
     }
   }, [messages, loading, isOpen])
 
+  /**
+   * Ciclo completo de envío conversacional (SSE + Voz + Anti-cuelgues):
+   * 1. Valida entrada y bloquea envíos duplicados en modo texto (en modo voz permite Barge-In).
+   * 2. Ejecuta Barge-In preventivo (`interruptSpeech({ abortStream: true })`) para cortar TTS/SSE previos.
+   * 3. Registra `reqId` en `activeRequestIdRef`, crea `AbortController` en `sseAbortRef` y abre turno de voz.
+   * 4. Consume SSE (`chatService.streamMessage` con watchdogs de 15s inactividad / 25s total y fallback a REST):
+   *    - En `onToken`: desactiva `loading`, alimenta `feedStreamDelta` para TTS progresivo y agrupa repintados con `requestAnimationFrame`.
+   *    - En `onUiActions`: dispara acciones UI una sola vez.
+   *    - Al finalizar: vacía remanente hablado (`flushStreamSpeech`), cierra turno de voz (`markTurnFinished`) y aplica `add_to_cart`.
+   * 5. Si ocurre `AbortError`, limpia burbujas vacías conservando texto parcial; en `finally` libera refs solo si coinciden con el turno vigente.
+   */
   const handleSend = async (manualText?: string) => {
     const textToSend = (manualText ?? input).trim()
-    if (!textToSend || loading) return
+    // En modo texto evita reenvíos mientras carga; en modo voz permite interrumpir la petición previa
+    if (!textToSend || (loading && !voiceModeEnabled)) return
+
+    // Barge-In preventivo: detiene audio en reproducción y aborta cualquier stream SSE pendiente
+    interruptSpeech({ abortStream: true })
+
+    // Registro del turno activo para proteger el estado contra respuestas tardías (race conditions)
+    const reqId = ++activeRequestIdRef.current
+    const streamController = new AbortController()
+    sseAbortRef.current = streamController
+    // Cambia el estado de voz a 'thinking' y devuelve el ID de turno para filtrar deltas TTS obsoletos
+    const voiceTurnId = markThinkingStart()
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
       text: textToSend,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: getNowTime(),
     }
 
     setMessages((prev) => [...prev, userMsg])
     if (!manualText) setInput('')
+    setManualTyping(false)
+    clearLiveTranscript()
     setLoading(true)
 
     try {
+      // Snapshot del carrito actual enviado como contexto para consultas o adiciones asistidas
       const cartPayload = cart.map((item) => ({
         id: item.product.id,
         name: item.product.name,
@@ -124,58 +225,195 @@ export const FloatingChatWidget: React.FC = () => {
         price: Number(item.product.unitPrice ?? item.product.price ?? 0),
       }))
 
-      const response = await chatService.sendMessage(textToSend, cartPayload)
+      if (typeof chatService.streamMessage === 'function') {
+        const streamMsgId = `a-${Date.now()}`
+        let inserted = false
+        let actionsDispatched = false
+        let rafPending = false
+        let latestText = ''
 
-      const assistantMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        sender: 'assistant',
-        text: response.reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        toolUsed: response.toolUsed,
-        toolData: response.toolData,
-      }
+        // Vuelca el texto acumulado en el historial agrupando múltiples tokens por frame de render
+        const flushText = () => {
+          rafPending = false
+          const textSnapshot = latestText
+          setMessages((prev) => {
+            if (!inserted) {
+              inserted = true
+              return [
+                ...prev,
+                {
+                  id: streamMsgId,
+                  sender: 'assistant',
+                  text: textSnapshot,
+                  timestamp: getNowTime(),
+                  isStreaming: true,
+                },
+              ]
+            }
+            return prev.map((m) => (m.id === streamMsgId ? { ...m, text: textSnapshot } : m))
+          })
+        }
 
-      setMessages((prev) => [...prev, assistantMsg])
+        const response = await chatService.streamMessage(
+          textToSend,
+          cartPayload,
+          {
+            onToken: (delta, accumulated) => {
+              latestText = accumulated
+              // Oculta "Consultando sistema..." al recibir el primer fragmento del stream vigente
+              if (activeRequestIdRef.current === reqId) {
+                setLoading(false)
+              }
+              // Envía cada delta al segmentador de oraciones TTS mientras se sigue recibiendo texto
+              feedStreamDelta(delta, voiceTurnId)
+              if (!inserted || typeof window.requestAnimationFrame !== 'function') {
+                flushText()
+              } else if (!rafPending) {
+                rafPending = true
+                window.requestAnimationFrame(flushText)
+              }
+            },
+            onUiActions: async (actions: UIAction[]) => {
+              if (!actionsDispatched && actions.length > 0) {
+                actionsDispatched = true
+                await dispatchActions(actions)
+              }
+            },
+          },
+          streamController.signal,
+          voiceModeEnabled
+        )
 
-      if (response.tool_results && response.tool_results.length > 0) {
-        for (const tr of response.tool_results) {
-          if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
-            const qty = Number(tr.payload.quantity) || 1
-            addToCart(tr.payload as any, qty)
+        // Cierre del ciclo de voz del turno: reproduce la última oración incompleta y habilita retorno a escucha
+        flushStreamSpeech(voiceTurnId)
+        markTurnFinished(voiceTurnId)
+
+        // Consolida la burbuja final con metadatos de herramientas, riesgo y bloqueo
+        setMessages((prev) => {
+          const finalMsg: ChatMessage = {
+            id: streamMsgId,
+            sender: 'assistant',
+            text: response.reply || latestText,
+            timestamp: getNowTime(),
+            toolUsed: response.toolUsed,
+            toolData: response.toolData,
+            ui_actions: response.ui_actions,
+            riskLevel: response.riskLevel,
+            blockedByShield: response.blockedByShield,
+            isStreaming: false,
+          }
+          if (!inserted) {
+            return [...prev, finalMsg]
+          }
+          return prev.map((m) => (m.id === streamMsgId ? finalMsg : m))
+        })
+
+        // Sincroniza cambios al carrito ejecutados por herramientas del backend (p. ej. add_to_cart)
+        if (response.tool_results && response.tool_results.length > 0) {
+          for (const tr of response.tool_results) {
+            if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
+              const qty = Number(tr.payload.quantity) || 1
+              addToCart(tr.payload as any, qty)
+            }
           }
         }
-      }
+        if (!actionsDispatched && response.ui_actions && response.ui_actions.length > 0) {
+          await dispatchActions(response.ui_actions)
+        }
+      } else {
+        // Ruta alternativa sin streaming: petición REST completa con síntesis posterior de voz
+        const response = await chatService.sendMessage(textToSend, cartPayload, voiceModeEnabled)
+        feedStreamDelta(response.reply, voiceTurnId)
+        flushStreamSpeech(voiceTurnId)
+        markTurnFinished(voiceTurnId)
 
-      if (response.ui_actions && response.ui_actions.length > 0) {
-        await dispatchActions(response.ui_actions)
+        const assistantMsg: ChatMessage = {
+          id: `a-${Date.now()}`,
+          sender: 'assistant',
+          text: response.reply,
+          timestamp: getNowTime(),
+          toolUsed: response.toolUsed,
+          toolData: response.toolData,
+        }
+        setMessages((prev) => [...prev, assistantMsg])
+        if (response.tool_results && response.tool_results.length > 0) {
+          for (const tr of response.tool_results) {
+            if (tr.tool === 'add_to_cart' && tr.success && tr.payload) {
+              const qty = Number(tr.payload.quantity) || 1
+              addToCart(tr.payload as any, qty)
+            }
+          }
+        }
+        if (response.ui_actions && response.ui_actions.length > 0) {
+          await dispatchActions(response.ui_actions)
+        }
       }
-    } catch {
+    } catch (err) {
+      // Cancelación controlada por Barge-In, reinicio o nuevo envío: limpia burbuja streaming sin mostrar error
+      if (err instanceof Error && err.name === 'AbortError') {
+        markTurnFinished(voiceTurnId)
+        setMessages((prev) =>
+          prev
+            .filter((m) => !(m.isStreaming && !m.text.trim()))
+            .map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m))
+        )
+        return
+      }
+      // Error de red o timeout del watchdog SSE: restablece estado de voz y notifica al usuario
+      markTurnFinished(voiceTurnId)
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           sender: 'assistant',
-          text: 'No se pudo contactar el servicio de asistencia. Intenta nuevamente.',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          text:
+            err instanceof Error && err.message.trim()
+              ? err.message
+              : 'No se pudo contactar el servicio de asistencia. Intenta nuevamente.',
+          timestamp: getNowTime(),
         },
       ])
     } finally {
-      setLoading(false)
+      // Anti-cuelgues: solo el controlador y el reqId vigentes limpian las banderas globales
+      if (sseAbortRef.current === streamController) {
+        sseAbortRef.current = null
+      }
+      if (activeRequestIdRef.current === reqId) {
+        setLoading(false)
+      }
     }
   }
 
+  // Actualiza el puntero tras cada render para que los callbacks persistentes de voz lean el closure actual
+  useEffect(() => {
+    handleSendRef.current = handleSend
+  })
+
+  // Aborta audio/SSE en curso y restaura la conversación al mensaje de bienvenida del rol
   const handleReset = () => {
+    interruptSpeech({ abortStream: true })
+    setInput('')
+    setManualTyping(false)
+    clearLiveTranscript()
+    void chatService.resetSession?.()
     setMessages([
       {
         id: 'float-welcome-reset',
         sender: 'assistant',
         text: roleConfig.welcome,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: getNowTime(),
         riskLevel: 'SAFE',
       },
     ])
   }
 
+  // Anti-cuelgues al cerrar el widget: apaga completamente micrófono, AudioContext y TTS antes de ocultar la ventana
+  const handleCloseWidget = () => {
+    turnOffVoiceMode()
+    setIsOpen(false)
+  }
+
+  // Oculta el widget flotante cuando ya se está en la vista dedicada /chat o el carrito lateral está abierto
   if (location.pathname === '/chat' || isCartOpen) {
     return null
   }
@@ -192,7 +430,7 @@ export const FloatingChatWidget: React.FC = () => {
         alignItems: 'flex-end',
       }}
     >
-      {/* Botón flotante estilizado */}
+      {/* Botón disparador flotante cuando el panel conversacional está contraído */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
@@ -221,13 +459,14 @@ export const FloatingChatWidget: React.FC = () => {
         </button>
       )}
 
-      {/* Ventana de chat adaptada al rol */}
+      {/* Ventana desplegada del asistente flotante */}
       {isOpen && (
         <div
           className="chat-window-pop"
           style={{
-            width: '380px',
+            width: 'min(380px, calc(100vw - 2rem))',
             height: '520px',
+            maxHeight: 'calc(100vh - 2rem)',
             backgroundColor: '#140e0a',
             borderRadius: '12px',
             border: '1px solid rgba(212, 163, 115, 0.35)',
@@ -237,7 +476,7 @@ export const FloatingChatWidget: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          {/* Header */}
+          {/* Cabecera del widget: título por rol, toggle de modo voz humana, reinicio y cierre */}
           <div
             style={{
               padding: '12px 16px',
@@ -246,6 +485,7 @@ export const FloatingChatWidget: React.FC = () => {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              flexShrink: 0,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -262,8 +502,51 @@ export const FloatingChatWidget: React.FC = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
+                type="button"
+                onClick={() => {
+                  setManualTyping(false)
+                  clearLiveTranscript()
+                  void toggleVoiceMode()
+                }}
+                title={voiceModeEnabled ? 'Desactivar modo voz humana' : 'Activar modo voz humana'}
+                aria-label={voiceModeEnabled ? 'Desactivar modo voz humana' : 'Activar modo voz humana'}
+                aria-pressed={voiceModeEnabled}
+                data-testid="floating-voice-toggle"
+                style={{
+                  backgroundColor: voiceModeEnabled ? 'rgba(212, 163, 115, 0.18)' : 'transparent',
+                  border: voiceModeEnabled ? '1px solid rgba(212, 163, 115, 0.55)' : '1px solid transparent',
+                  borderRadius: '8px',
+                  color: voiceModeEnabled ? 'var(--accent-gold)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px 6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                {!voiceModeEnabled ? (
+                  <Headphones size={15} />
+                ) : voiceState === 'speaking' ? (
+                  <span className="voice-wave-bars" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                ) : voiceState === 'thinking' ? (
+                  <AudioLines size={14} className="spin" />
+                ) : (
+                  <>
+                    <Mic size={14} />
+                    <span className="voice-pulse-dot" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={handleReset}
                 title="Reiniciar conversación"
+                data-testid="floating-reset-btn"
                 style={{
                   background: 'none',
                   border: 'none',
@@ -275,8 +558,10 @@ export const FloatingChatWidget: React.FC = () => {
                 <RotateCcw size={15} />
               </button>
               <button
-                onClick={() => setIsOpen(false)}
+                type="button"
+                onClick={handleCloseWidget}
                 title="Cerrar"
+                data-testid="floating-close-btn"
                 style={{
                   background: 'none',
                   border: 'none',
@@ -290,7 +575,7 @@ export const FloatingChatWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Banner de acción estructurada en progreso */}
+          {/* Barra informativa transitoria mientras el agente ejecuta acciones en la UI */}
           {isExecuting && (
             <div
               style={{
@@ -302,16 +587,18 @@ export const FloatingChatWidget: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
+                flexShrink: 0,
               }}
             >
               <span>{statusMessage || 'Ejecutando acción...'}</span>
             </div>
           )}
 
-          {/* Lista de mensajes */}
+          {/* Historial desplazable de mensajes con formato inline de código e indicador "Consultando sistema..." */}
           <div
             style={{
               flex: 1,
+              minHeight: 0,
               overflowY: 'auto',
               padding: '14px',
               display: 'flex',
@@ -322,11 +609,7 @@ export const FloatingChatWidget: React.FC = () => {
           >
             {messages.map((m) => {
               const isUser = m.sender === 'user'
-              if (location.pathname === '/chat') {
-    return null
-  }
-
-  return (
+              return (
                 <div
                   key={m.id}
                   className={isUser ? 'chat-bubble-user' : 'chat-bubble-assistant'}
@@ -345,19 +628,11 @@ export const FloatingChatWidget: React.FC = () => {
                   <div style={{ whiteSpace: 'pre-wrap' }}>
                     {m.text.split('\n').map((line, lIdx, arr) => {
                       const parts = line.split(/(`[^`]+`)/g)
-                      if (location.pathname === '/chat') {
-    return null
-  }
-
-  return (
+                      return (
                         <React.Fragment key={lIdx}>
                           {parts.map((p, pIdx) => {
                             if (p.startsWith('`') && p.endsWith('`')) {
-                              if (location.pathname === '/chat') {
-    return null
-  }
-
-  return (
+                              return (
                                 <code
                                   key={pIdx}
                                   style={{
@@ -417,7 +692,7 @@ export const FloatingChatWidget: React.FC = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Chips de sugerencias contextuales según el rol */}
+          {/* Carrusel horizontal de consultas rápidas predefinidas para el rol */}
           <div
             style={{
               display: 'flex',
@@ -426,6 +701,7 @@ export const FloatingChatWidget: React.FC = () => {
               padding: '8px 12px',
               backgroundColor: '#100b08',
               borderTop: '1px solid rgba(255,255,255,0.05)',
+              flexShrink: 0,
             }}
           >
             {roleConfig.chips.map((q, i) => (
@@ -457,44 +733,45 @@ export const FloatingChatWidget: React.FC = () => {
             ))}
           </div>
 
-          {/* Caja de entrada */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              handleSend()
+          {/* Barra compacta de entrada texto + voz (pausa, Push-to-Talk e interrupción Barge-In) */}
+          <VoiceChatInputBar
+            value={input}
+            liveTranscript={liveTranscript}
+            manualTyping={manualTyping}
+            onManualChange={(val) => {
+              setManualTyping(val.trim().length > 0)
+              setInput(val)
+              clearLiveTranscript()
+              notifyUserTyping(val)
             }}
-            style={{
-              padding: '10px 12px',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex',
-              gap: '8px',
-              backgroundColor: '#17100b',
-            }}
-          >
-            <input
-              type="text"
-              className="form-input"
-              style={{ flex: 1, padding: '8px 12px', fontSize: '0.85rem' }}
-              placeholder={
-                isAdmin
-                  ? 'Consulta métricas o inventario...'
-                  : isBarista
-                  ? 'Consulta pedidos o productos...'
-                  : 'Consulta el menú o tus pedidos...'
-              }
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              className="btn btn-primary btn-sm"
-              style={{ padding: '8px 12px' }}
-              disabled={loading || !input.trim()}
-            >
-              <Send size={15} />
-            </button>
-          </form>
+            onSubmit={() => void handleSend()}
+            onInterrupt={() => interruptSpeech({ abortStream: true })}
+            voiceModeEnabled={voiceModeEnabled}
+            voiceState={voiceState}
+            micLevel={micLevel}
+            isRecordingVad={isRecordingVad}
+            isTranscribing={isTranscribing}
+            isMicPaused={isMicPaused}
+            isPushToTalkActive={isPushToTalkActive}
+            onToggleMicPause={toggleMicPause}
+            onStartPushToTalk={startPushToTalk}
+            onEndPushToTalk={endPushToTalk}
+            voiceNotice={voiceNotice}
+            loading={loading}
+            defaultPlaceholder={
+              isAdmin
+                ? 'Consulta métricas o inventario...'
+                : isBarista
+                ? 'Consulta pedidos o productos...'
+                : 'Consulta el menú o tus pedidos...'
+            }
+            compact
+            inputTestId="floating-chat-input"
+            boxTestId="floating-voice-input-box"
+            sendBtnTestId="floating-chat-send-btn"
+            stopBtnTestId="floating-voice-stop-btn"
+            micBtnTestId="floating-voice-mic-btn"
+          />
         </div>
       )}
     </div>

@@ -13,6 +13,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
 import type { Order, OrderStatus } from '../types'
 
+/** Orden cronológico de etapas del flujo operativo usadas para calcular el progreso visual. */
 const STATUS_STEPS: OrderStatus[] = [
   'PENDIENTE',
   'CONFIRMADO',
@@ -21,6 +22,9 @@ const STATUS_STEPS: OrderStatus[] = [
   'ENTREGADO',
 ]
 
+/**
+ * Vista de historial y seguimiento en vivo de pedidos del cliente autenticado (`/my-orders`).
+ */
 export const CustomerOrdersPage: React.FC = () => {
   const { user } = useAuth()
   const [orders, setOrders] = useState<Order[]>([])
@@ -52,6 +56,7 @@ export const CustomerOrdersPage: React.FC = () => {
     fetchOrders()
   }, [user])
 
+  /** Calcula el índice de avance en la barra de progreso (`-1` para órdenes canceladas). */
   const getStepProgress = (status: OrderStatus) => {
     if (status === 'CANCELADO') return -1
     const idx = STATUS_STEPS.indexOf(status)
@@ -111,7 +116,7 @@ export const CustomerOrdersPage: React.FC = () => {
                   padding: '24px',
                 }}
               >
-                {/* Header Row */}
+                {/* Fila superior de cabecera: número de orden, fecha, total y estado */}
                 <div
                   style={{
                     display: 'flex',

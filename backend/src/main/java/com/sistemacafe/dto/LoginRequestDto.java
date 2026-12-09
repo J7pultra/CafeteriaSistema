@@ -8,6 +8,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada para autenticación de usuarios mediante nombre de usuario o correo electrónico.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

@@ -14,6 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * DTO consolidado con los KPIs operativos, ingresos, distribución de pedidos y top productos del panel ejecutivo.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -63,11 +66,13 @@ public class DashboardMetricDto {
     @Builder.Default
     private Map<String, Long> salesByRoastLevel = new HashMap<>();
 
+    /** Alias JSON retrocompatible para exponer nuevos clientes semanales al frontend. */
     @JsonProperty("weeklyNewCustomers")
     public long getWeeklyNewCustomers() {
         return newCustomersWeek;
     }
 
+    /** Alias JSON retrocompatible para exponer el conteo de productos con stock bajo. */
     @JsonProperty("lowStockCount")
     public long getLowStockCount() {
         return lowStockProductsCount;

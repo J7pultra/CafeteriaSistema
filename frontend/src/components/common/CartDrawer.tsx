@@ -5,8 +5,15 @@ import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../../utils/imageFallback'
 
+/**
+ * Panel deslizable lateral (drawer) del carrito de compras accesible desde cualquier
+ * pantalla del flujo de tienda. Permite ajustar cantidades, eliminar ítems con animación,
+ * consultar el desglose fiscal estimado (IVA 12%) y navegar al checkout (`/carritocliente`).
+ */
 export const CartDrawer: React.FC = () => {
+  // Estado de autenticación para mostrar aviso de registro previo antes de facturar
   const { isAuthenticated } = useAuth()
+  // Acciones y métricas derivadas del contexto global del carrito
   const {
     cart,
     isCartOpen,
@@ -18,17 +25,22 @@ export const CartDrawer: React.FC = () => {
     totalCount,
   } = useCart()
   const navigate = useNavigate()
+  // Controla la animación CSS de cierre antes de desmontar el drawer del DOM
   const [isClosing, setIsClosing] = useState(false)
+  // Almacena el ID del producto en transición de salida para animar su eliminación
   const [removingId, setRemovingId] = useState<number | null>(null)
 
+  // Reinicia la bandera de cierre cada vez que el drawer vuelve a abrirse
   useEffect(() => {
     if (isCartOpen) {
       setIsClosing(false)
     }
   }, [isCartOpen])
 
+  // Evita renderizar el backdrop y diálogo mientras el carrito esté cerrado
   if (!isCartOpen) return null
 
+  // Dispara la animación de deslizamiento de salida y cierra el estado global tras 220ms
   const handleClose = () => {
     setIsClosing(true)
     window.setTimeout(() => {
@@ -37,6 +49,7 @@ export const CartDrawer: React.FC = () => {
     }, 220)
   }
 
+  // Anima la fila del producto hacia la derecha antes de retirarlo del contexto del carrito
   const handleRemove = (productId: number) => {
     setRemovingId(productId)
     window.setTimeout(() => {
@@ -45,6 +58,7 @@ export const CartDrawer: React.FC = () => {
     }, 200)
   }
 
+  // Cierra el drawer con animación y redirige al checkout o al registro conservando el carrito
   const handleCheckout = () => {
     setIsClosing(true)
     window.setTimeout(() => {
@@ -58,6 +72,7 @@ export const CartDrawer: React.FC = () => {
     }, 180)
   }
 
+  // Cálculo informativo del IVA (12%) y total estimado previo a descuentos por nivel en checkout
   const taxAmount = subtotal * 0.12
   const grandTotal = subtotal + taxAmount
 
@@ -74,7 +89,7 @@ export const CartDrawer: React.FC = () => {
         aria-label="Menú del Carrito"
         data-testid="cart-drawer-panel"
       >
-        {/* Header */}
+        {/* Encabezado del drawer: ícono de bolsa, contador total de artículos y botón de cierre */}
         <div
           style={{
             padding: '20px 24px',
@@ -121,7 +136,7 @@ export const CartDrawer: React.FC = () => {
           </button>
         </div>
 
-        {/* Cart Items List */}
+        {/* Lista desplazable de productos en carrito o estado vacío ilustrativo */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {cart.length === 0 ? (
             <div
@@ -256,7 +271,7 @@ export const CartDrawer: React.FC = () => {
           )}
         </div>
 
-        {/* Footer Totals & Checkout CTA */}
+        {/* Pie fijo del drawer: resumen de totales, aviso a invitados y botones Vaciar / Facturar */}
         {cart.length > 0 && (
           <div
             style={{

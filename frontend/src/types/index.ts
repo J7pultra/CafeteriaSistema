@@ -1,4 +1,7 @@
-// Standard API Envelope Types
+/**
+ * Envoltorio estándar de respuesta exitosa retornado por la API REST de Spring Boot.
+ * Incluye trazabilidad distribuida (`traceId`) y marca temporal del servidor.
+ */
 export interface ApiResponse<T> {
   success: boolean
   status: number
@@ -9,6 +12,10 @@ export interface ApiResponse<T> {
   timestamp: string
 }
 
+/**
+ * Estructura genérica de paginación compatible con `Page<T>` de Spring Data.
+ * Soporta tanto `page` (DTO personalizado) como `number` (formato estándar de Spring).
+ */
 export interface PagedResponse<T> {
   content: T[]
   page: number
@@ -20,6 +27,10 @@ export interface PagedResponse<T> {
   last?: boolean
 }
 
+/**
+ * Contrato de error estructurado emitido por el manejador global de excepciones del backend.
+ * Permite mostrar validaciones por campo (`details`), código de negocio y `traceId`.
+ */
 export interface ApiErrorResponse {
   success: false
   status: number
@@ -32,7 +43,9 @@ export interface ApiErrorResponse {
   timestamp: string
 }
 
-// Auth Types
+/**
+ * Representación del usuario autenticado en el cliente, con roles RBAC y permisos PBAC.
+ */
 export interface User {
   id: number
   username: string
@@ -41,11 +54,17 @@ export interface User {
   permissions?: string[]
 }
 
+/**
+ * Credenciales de entrada para el flujo de inicio de sesión.
+ */
 export interface LoginRequest {
   username: string
   password: string
 }
 
+/**
+ * Datos requeridos para registrar una nueva cuenta en la plataforma.
+ */
 export interface RegisterRequest {
   username: string
   email: string
@@ -53,6 +72,9 @@ export interface RegisterRequest {
   roles?: string[]
 }
 
+/**
+ * Respuesta de autenticación con par de tokens JWT (acceso y refresco), roles y permisos.
+ */
 export interface AuthResponse {
   accessToken: string
   refreshToken: string
@@ -64,7 +86,9 @@ export interface AuthResponse {
   permissions?: string[]
 }
 
-// Audit Types
+/**
+ * Catálogo de acciones auditables registradas en la bitácora de seguridad e integridad.
+ */
 export type AuditActionType =
   | 'CREATE'
   | 'UPDATE'
@@ -76,6 +100,10 @@ export type AuditActionType =
   | 'ACCESS_DENIED'
   | 'AI_TOOL_EXECUTION'
 
+/**
+ * Registro individual de auditoría con estado previo/posterior en JSON, metadatos HTTP
+ * (`ipAddress`, `httpMethod`, `endpoint`, `httpStatus`), puntuación de riesgo y `traceId`.
+ */
 export interface AuditLogEntry {
   id: number
   timestamp: string
@@ -96,7 +124,9 @@ export interface AuditLogEntry {
   details?: string
 }
 
-// Product Types - Cafeteria Domain
+/**
+ * Categorías de productos del dominio cafetería (incluye variantes en inglés, español y especialidad).
+ */
 export type ProductCategory =
   | 'HOT_BEVERAGES'
   | 'COLD_BEVERAGES'
@@ -115,6 +145,9 @@ export type ProductCategory =
   | 'DECAF_ORGANIC'
   | 'BARISTA_EQUIPMENT'
 
+/**
+ * Niveles de tueste soportados para granos de café de especialidad.
+ */
 export type RoastLevel =
   | 'LIGHT'
   | 'MEDIUM_LIGHT'
@@ -127,6 +160,9 @@ export type RoastLevel =
   | 'MEDIO_OSCURO'
   | 'OSCURO'
 
+/**
+ * Entidad completa de producto del catálogo con atributos sensoriales y de inventario.
+ */
 export interface Product {
   id: number
   sku: string
@@ -148,6 +184,9 @@ export interface Product {
   flavorNotes?: string
 }
 
+/**
+ * Carga útil para creación o actualización de productos desde el panel administrativo/barista.
+ */
 export interface ProductRequest {
   sku?: string
   name: string
@@ -162,9 +201,14 @@ export interface ProductRequest {
   roastLevel?: RoastLevel
 }
 
-// Customer Types
+/**
+ * Niveles del programa de fidelidad para clientes de la cafetería.
+ */
 export type CustomerTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM'
 
+/**
+ * Perfil de cliente con nivel de lealtad y saldo de puntos acumulados.
+ */
 export interface Customer {
   id: number
   firstName: string
@@ -178,6 +222,9 @@ export interface Customer {
   createdAt?: string
 }
 
+/**
+ * Carga útil para alta o actualización de un cliente en el módulo de gestión.
+ */
 export interface CustomerRequest {
   firstName: string
   lastName: string
@@ -186,7 +233,9 @@ export interface CustomerRequest {
   tier?: CustomerTier
 }
 
-// Order Types
+/**
+ * Estados del ciclo de vida operativo de una orden en barra/cocina.
+ */
 export type OrderStatus =
   | 'PENDIENTE'
   | 'CONFIRMADO'
@@ -195,6 +244,9 @@ export type OrderStatus =
   | 'ENTREGADO'
   | 'CANCELADO'
 
+/**
+ * Métodos de pago aceptados en mostrador y checkout web.
+ */
 export type PaymentMethod =
   | 'EFECTIVO'
   | 'TARJETA_CREDITO'
@@ -202,6 +254,9 @@ export type PaymentMethod =
   | 'TRANSFERENCIA'
   | 'PUNTOS_LEALTAD'
 
+/**
+ * Línea de detalle de un pedido con SKU, cantidad, precio unitario y subtotal calculado.
+ */
 export interface OrderItem {
   id?: number
   productId: number
@@ -212,6 +267,9 @@ export interface OrderItem {
   subtotal: number
 }
 
+/**
+ * Pedido completo emitido por el backend, con desglose fiscal, descuento y puntos ganados.
+ */
 export interface Order {
   id: number
   orderNumber: string
@@ -231,11 +289,17 @@ export interface Order {
   createdAt: string
 }
 
+/**
+ * Referencia mínima de producto y cantidad enviada al crear un pedido.
+ */
 export interface OrderItemRequest {
   productId: number
   quantity: number
 }
 
+/**
+ * Solicitud autenticada para crear una orden asociada a un cliente existente.
+ */
 export interface OrderCreateRequest {
   customerId: number
   items: OrderItemRequest[]
@@ -243,6 +307,9 @@ export interface OrderCreateRequest {
   notes?: string
 }
 
+/**
+ * Solicitud de compra rápida como invitado sin necesidad de cuenta previa.
+ */
 export interface GuestCheckoutRequest {
   fullName: string
   email: string
@@ -252,12 +319,17 @@ export interface GuestCheckoutRequest {
   items: OrderItemRequest[]
 }
 
-// Cart & Simulated Billing Types
+/**
+ * Ítem almacenado en el carrito local del cliente (producto completo + cantidad).
+ */
 export interface CartItem {
   product: Product
   quantity: number
 }
 
+/**
+ * Comprobante simulado generado en frontend para previsualización/impresión tras la compra.
+ */
 export interface SimulatedInvoice {
   invoiceNumber: string
   date: string
@@ -281,7 +353,9 @@ export interface SimulatedInvoice {
   notes?: string
 }
 
-// Dashboard Analytics Types
+/**
+ * Resumen de rendimiento comercial de un producto dentro del ranking de ventas.
+ */
 export interface TopProduct {
   productId: number
   name: string
@@ -289,6 +363,9 @@ export interface TopProduct {
   revenue: number
 }
 
+/**
+ * Conjunto de métricas agregadas del panel gerencial (ingresos, órdenes activas, stock bajo y segmentos).
+ */
 export interface DashboardMetrics {
   totalOrders: number
   totalRevenue: number
@@ -305,7 +382,9 @@ export interface DashboardMetrics {
   salesByRoastLevel?: Record<string, number>
 }
 
-// Coffee Skills Types
+/**
+ * Esquema descriptivo de un parámetro requerido u opcional para una habilidad del dominio café.
+ */
 export interface SkillParameter {
   type: string
   description: string
@@ -313,6 +392,9 @@ export interface SkillParameter {
   defaultValue?: unknown
 }
 
+/**
+ * Descriptor de una habilidad especializada ejecutable en el backend (`CoffeeSkillDescriptor`).
+ */
 export interface CoffeeSkillDescriptor {
   id: string
   name: string
@@ -321,6 +403,9 @@ export interface CoffeeSkillDescriptor {
   parameters: Record<string, SkillParameter>
 }
 
+/**
+ * Resultado de ejecución de una habilidad especializada con tiempo de cómputo en milisegundos.
+ */
 export interface SkillExecutionResponse {
   skillId: string
   executionTimeMs: number
@@ -329,7 +414,9 @@ export interface SkillExecutionResponse {
   error?: string
 }
 
-// Chatbot AI Message Types
+/**
+ * Mensaje conversacional del asistente Sommelier AI con trazabilidad de herramienta y nivel de riesgo.
+ */
 export interface ChatMessage {
   id: string
   sender: 'user' | 'assistant'

@@ -9,6 +9,10 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * DTO de salida entregado tras autenticación o renovación exitosa de sesión.
+ * Incluye Access Token, Refresh Token, expiración y roles/permisos PBAC del usuario.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

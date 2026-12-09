@@ -34,11 +34,13 @@ public class CustomerServiceImpl implements CustomerService {
     private final CustomerMapper customerMapper;
     private UserRepository userRepository;
 
+    /** Inyección opcional usada por {@link AuthenticatedAccessHelper} para resolver el correo del llamante. */
     @Autowired(required = false)
     public void setUserRepository(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /** Registra un nuevo cliente verificando unicidad de correo y limpiando caché del dashboard. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.CREATE, entity = "Customer")
@@ -54,6 +56,7 @@ public class CustomerServiceImpl implements CustomerService {
         return customerMapper.toResponseDto(saved);
     }
 
+    /** Actualiza los datos de contacto de un cliente garantizando que su correo no duplique otro registro. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.UPDATE, entity = "Customer")
@@ -67,9 +70,14 @@ public class CustomerServiceImpl implements CustomerService {
         return customerMapper.toResponseDto(updated);
     }
 
+    /**
+     * Obtiene o aprovisiona automáticamente la ficha de fidelidad del usuario autenticado actual.
+     * Si el usuario registrado aún no tiene ficha {@link Customer}, la crea con nivel {@code BRONZE}.
+     */
     @Override
     @Transactional
     public CustomerResponseDto getCurrentCustomerProfile() {
+        // Paso 1: Resolver identidad autenticada y exigir correo asociado
         AuthenticatedAccessHelper.CallerIdentity caller = AuthenticatedAccessHelper
                 .resolveCaller(userRepository, PermissionConstants.CUSTOMER_LIST)
                 .orElseThrow(() -> new UnauthorizedOperationException("Se requiere una sesión autenticada válida."));
@@ -79,6 +87,7 @@ public class CustomerServiceImpl implements CustomerService {
             throw new UnauthorizedOperationException("La cuenta autenticada no posee un correo electrónico asociado.");
         }
 
+        // Paso 2: Recuperar cliente existente o crear perfil inicial BRONZE de manera transparente
         String normalizedEmail = normalizeEmail(email);
         Customer customer = customerRepository.findByEmail(normalizedEmail)
                 .orElseGet(() -> customerRepository.save(Customer.builder()
@@ -93,6 +102,7 @@ public class CustomerServiceImpl implements CustomerService {
         return customerMapper.toResponseDto(customer);
     }
 
+    /** Consulta un cliente por ID aplicando control Anti-IDOR (solo el titular o personal con {@code CUSTOMER_LIST}). */
     @Override
     @Transactional(readOnly = true)
     public CustomerResponseDto getCustomerById(Long id) {
@@ -106,6 +116,7 @@ public class CustomerServiceImpl implements CustomerService {
         return customerMapper.toResponseDto(customer);
     }
 
+    /** Consulta un cliente por correo aplicando verificación Anti-IDOR de titularidad o rol staff. */
     @Override
     @Transactional(readOnly = true)
     public CustomerResponseDto getCustomerByEmail(String email) {
@@ -121,6 +132,7 @@ public class CustomerServiceImpl implements CustomerService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", "email", email));
     }
 
+    /** Lista paginada de clientes activos. */
     @Override
     @Transactional(readOnly = true)
     public Page<CustomerResponseDto> getAllCustomers(Pageable pageable) {
@@ -128,6 +140,7 @@ public class CustomerServiceImpl implements CustomerService {
                 .map(customerMapper::toResponseDto);
     }
 
+    /** Busca clientes activos por nombre, apellido o correo electrónico. */
     @Override
     @Transactional(readOnly = true)
     public Page<CustomerResponseDto> searchCustomers(String keyword, Pageable pageable) {
@@ -135,6 +148,7 @@ public class CustomerServiceImpl implements CustomerService {
                 .map(customerMapper::toResponseDto);
     }
 
+    /** Desactiva lógicamente a un cliente (`active = false`) con registro en auditoría. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.DELETE, entity = "Customer")
@@ -145,6 +159,7 @@ public class CustomerServiceImpl implements CustomerService {
         customerRepository.save(customer);
     }
 
+    /** Suma puntos de lealtad al cliente, recalcula su nivel (Bronze/Silver/Gold/Platinum) e invalida métricas. */
     @Override
     @Transactional
     @CacheEvict(value = "dashboard_metrics", allEntries = true)
@@ -155,15 +170,18 @@ public class CustomerServiceImpl implements CustomerService {
         return customerMapper.toResponseDto(saved);
     }
 
+    /** Recupera un cliente por ID o lanza {@link ResourceNotFoundException}. */
     private Customer findCustomerOrThrow(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", "id", id));
     }
 
+    /** Normaliza el correo electrónico en minúsculas y sin espacios extremos. */
     private String normalizeEmail(String email) {
         return email.toLowerCase().trim();
     }
 
+    /** Valida que el nuevo correo no pertenezca ya a otro cliente distinto. */
     private void validateEmailUniquenessOnUpdate(Customer customer, String rawEmail) {
         String normalizedEmail = normalizeEmail(rawEmail);
         if (!customer.getEmail().equalsIgnoreCase(normalizedEmail) && customerRepository.existsByEmail(normalizedEmail)) {

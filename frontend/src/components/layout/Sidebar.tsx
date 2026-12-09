@@ -17,6 +17,9 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 
+/**
+ * Propiedades de configuración visual y responsiva para la barra lateral {@link Sidebar}.
+ */
 interface SidebarProps {
   isCollapsed?: boolean
   onToggleCollapse?: () => void
@@ -24,6 +27,11 @@ interface SidebarProps {
   onCloseMobile?: () => void
 }
 
+/**
+ * Barra lateral de navegación adaptativa por rol (Administrador, Barista y Cliente)
+ * y por permisos PBAC (`AUDIT_READ`). Soporta colapso en escritorio, drawer en móvil,
+ * contador reactivo del carrito y botón de cierre de sesión.
+ */
 export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = false,
   onToggleCollapse,
@@ -32,8 +40,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { user, logout, hasRole, hasPermission } = useAuth()
   const { totalCount, lastAddedAt } = useCart()
+  // Anima temporalmente el ícono e insignia del carrito cuando se añade un producto
   const [badgeAnimating, setBadgeAnimating] = useState(false)
 
+  // Activa la animación `cart-bump` / `badge-pop` durante 600ms al detectar una adición
   useEffect(() => {
     if (lastAddedAt > 0) {
       setBadgeAnimating(true)
@@ -42,10 +52,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [lastAddedAt])
 
+  // Banderas de autorización RBAC y PBAC que determinan los módulos visibles
   const isAdmin = hasRole('ROLE_ADMIN')
   const isBarista = hasRole('ROLE_BARISTA')
   const canReadAudit = hasPermission('AUDIT_READ')
 
+  /**
+   * Descriptor tipado de cada enlace mostrado en el menú lateral.
+   */
   interface NavItem {
     to: string
     label: string
@@ -54,6 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     testId?: string
   }
 
+  // Construcción dinámica de los accesos permitidos según jerarquía de rol
   let navItems: NavItem[] = []
 
   if (isAdmin) {
@@ -78,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       { to: '/chat', label: 'Asistente', icon: <MessageSquare size={18} /> },
     ]
   } else {
-    // Cliente o rol personalizado
+    // Cliente o rol personalizado: incluye contador vivo en el acceso a Mi Carrito
     navItems = [
       { to: '/store', label: 'Menú', icon: <ShoppingBag size={18} /> },
       {
@@ -96,6 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ]
   }
 
+  // Diccionario de nombres mostrados para los roles de Spring Security
   const roleDisplayNames: Record<string, string> = {
     ROLE_ADMIN: 'Administrador',
     ROLE_BARISTA: 'Barista',
@@ -107,8 +123,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
+      {/* Fondo oscuro de cierre al abrir el menú lateral en viewport móvil */}
       {isMobileOpen && <div className="sidebar-backdrop" onClick={onCloseMobile} />}
+
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}>
+        {/* Cabecera de marca institucional y botón colapsador en escritorio */}
         <div className="sidebar-header">
           <div className="sidebar-brand-group">
             <div className="brand-icon">
@@ -140,6 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
+        {/* Lista de enlaces filtrados por rol/permiso con animación escalonada */}
         <nav className="sidebar-nav">
           {navItems.map((item, idx) => (
             <NavLink
@@ -186,6 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ))}
         </nav>
 
+        {/* Pie del menú lateral: tarjeta de usuario activo y botón de cierre de sesión */}
         <div className="sidebar-footer">
           {user ? (
             <div className="user-badge">

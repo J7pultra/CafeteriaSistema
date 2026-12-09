@@ -1,5 +1,10 @@
 import type React from 'react'
 
+/**
+ * Imagen SVG embebida en formato Data URI utilizada como respaldo local
+ * cuando la fotografía de un producto no existe o falla al cargarse desde red.
+ * Evita peticiones HTTP adicionales y mantiene la estética oscura/dorada de la marca.
+ */
 export const DEFAULT_COFFEE_THUMB =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -17,9 +22,17 @@ export const DEFAULT_COFFEE_THUMB =
     </svg>`
   )
 
+/**
+ * Manejador seguro de evento `onError` para etiquetas `<img>` de productos.
+ *
+ * Paso 1: Verifica `dataset.fallbackApplied` para impedir bucles infinitos de error.
+ * Paso 2: Marca el nodo como procesado y reemplaza `src` con `DEFAULT_COFFEE_THUMB`.
+ */
 export const handleProductImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
   const img = e.currentTarget
+  // Paso 1: Guardia anti-bucle en caso de error repetido sobre el mismo elemento img
   if (img.dataset.fallbackApplied === 'true') return
+  // Paso 2: Marcar aplicación de respaldo y asignar el SVG en memoria
   img.dataset.fallbackApplied = 'true'
   img.src = DEFAULT_COFFEE_THUMB
 }

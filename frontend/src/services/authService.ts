@@ -1,9 +1,11 @@
 import api, { unwrapApiResponse } from './api'
 import type { ApiResponse, AuthResponse, LoginRequest, RegisterRequest, User } from '../types'
 
+/** Claves legacy y de visitante usadas en localStorage antes de autenticar sesión. */
 const GUEST_CART_KEY = 'coffee_cart:guest'
 const LEGACY_CART_KEY = 'coffee_cart'
 
+/** Lee un arreglo de ítems de carrito desde localStorage tolerando JSON corrupto. */
 const readCartArray = (key: string): Array<{ product: { id: number; stockQuantity?: number }; quantity: number }> => {
   try {
     const raw = localStorage.getItem(key)
@@ -15,6 +17,10 @@ const readCartArray = (key: string): Array<{ product: { id: number; stockQuantit
   }
 }
 
+/**
+ * Transfiere el carrito de visitante al espacio del cliente recién autenticado (o lo descarta si es staff),
+ * combinando cantidades respetando el stock disponible del producto.
+ */
 const transferGuestCartOnAuth = (username: string, roles: string[], isNewRegister: boolean) => {
   const isStaff = roles.includes('ROLE_ADMIN') || roles.includes('ROLE_BARISTA')
   const guestItems = readCartArray(GUEST_CART_KEY)
@@ -55,7 +61,11 @@ const transferGuestCartOnAuth = (username: string, roles: string[], isNewRegiste
   }
 }
 
+/**
+ * Servicio de autenticación, gestión de sesión JWT y helpers RBAC/PBAC en frontend.
+ */
 export const authService = {
+  /** Autentica credenciales contra `/auth/login`, persiste tokens/perfil y dispara evento `auth:login`. */
   async login(credentials: LoginRequest): Promise<AuthResponse> {
     const response = await api.post<ApiResponse<AuthResponse> | AuthResponse>('/auth/login', {
       usernameOrEmail: credentials.username,
@@ -80,6 +90,7 @@ export const authService = {
     return authData
   },
 
+  /** Registra una cuenta nueva de cliente en `/auth/register` e inicia su sesión automáticamente. */
   async register(data: RegisterRequest): Promise<AuthResponse> {
     const response = await api.post<ApiResponse<AuthResponse> | AuthResponse>('/auth/register', data)
     const authData = unwrapApiResponse(response.data)
@@ -100,6 +111,7 @@ export const authService = {
     return authData
   },
 
+  /** Cierra la sesión local eliminando tokens, carritos temporales y notificando a la UI (`auth:logout`). */
   logout(): void {
     localStorage.removeItem('coffee_access_token')
     localStorage.removeItem('coffee_refresh_token')
@@ -109,6 +121,7 @@ export const authService = {
     window.dispatchEvent(new Event('auth:logout'))
   },
 
+  /** Devuelve el perfil de usuario guardado en localStorage o `null` si no existe o es inválido. */
   getCurrentUser(): User | null {
     const userStr = localStorage.getItem('coffee_user')
     if (!userStr) return null
@@ -119,20 +132,24 @@ export const authService = {
     }
   },
 
+  /** Recupera el Access Token JWT vigente para encabezados Authorization. */
   getToken(): string | null {
     return localStorage.getItem('coffee_access_token')
   },
 
+  /** Indica si existe un Access Token almacenado en el navegador. */
   isAuthenticated(): boolean {
     return Boolean(this.getToken())
   },
 
+  /** Comprueba si el usuario posee el rol indicado (con bypass implícito para `ROLE_ADMIN`). */
   hasRole(role: string): boolean {
     const user = this.getCurrentUser()
     if (!user || !user.roles) return false
     return user.roles.includes(role) || user.roles.includes('ROLE_ADMIN')
   },
 
+  /** Evalúa un permiso granular PBAC contra la lista de permisos o rol Administrador. */
   hasPermission(permission: string): boolean {
     const user = this.getCurrentUser()
     if (!user) return false

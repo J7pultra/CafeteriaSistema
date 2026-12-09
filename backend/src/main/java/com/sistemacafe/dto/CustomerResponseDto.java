@@ -10,6 +10,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * DTO de respuesta con los datos públicos de contacto, puntos acumulados y nivel de lealtad del cliente.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

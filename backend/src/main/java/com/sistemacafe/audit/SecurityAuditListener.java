@@ -15,7 +15,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Listener de eventos de Spring Security para auditar inicios de sesión exitosos y fallidos.
+ * Oyente de eventos de aplicación de Spring Security encargado de registrar automáticamente
+ * en auditoría los intentos de autenticación exitosos y fallidos.
+ *
+ * <p>Permite desacoplar el registro forense de accesos ({@code LOGIN_SUCCESS} y {@code LOGIN_FAILURE})
+ * del flujo de autenticación de {@code AuthServiceImpl}, capturando eventos emitidos por
+ * {@link org.springframework.security.authentication.AuthenticationManager}.
  */
 @Slf4j
 @Component
@@ -24,8 +29,15 @@ public class SecurityAuditListener {
 
     private final AuditLogService auditLogService;
 
+    /**
+     * Escucha eventos {@link AuthenticationSuccessEvent} y persiste un registro de auditoría
+     * con tipo {@link AuditActionType#LOGIN_SUCCESS}.
+     *
+     * @param event evento publicado por Spring Security tras validar credenciales exitosamente
+     */
     @EventListener
     public void onAuthenticationSuccess(AuthenticationSuccessEvent event) {
+        // Paso 1: Extraer nombre de usuario y resumen de roles (prefijo ROLE_) desde el objeto Authentication.
         Authentication auth = event.getAuthentication();
         String username = auth != null ? auth.getName() : "unknown";
         String roles = auth != null
@@ -37,6 +49,7 @@ public class SecurityAuditListener {
                 : "AUTHENTICATED";
 
         try {
+            // Paso 2: Registrar el evento LOGIN_SUCCESS en auditoría sin exponer credenciales ni tokens.
             auditLogService.recordEvent(AuditEventCommand.builder()
                     .actorUsername(username)
                     .actorRole(roles)
@@ -47,17 +60,26 @@ public class SecurityAuditListener {
                     .details("Inicio de sesión exitoso")
                     .build());
         } catch (Exception ex) {
+            // Paso 3: Aislar fallos del subsistema de auditoría para no bloquear el inicio de sesión válido.
             log.warn("No se pudo registrar auditoría LOGIN_SUCCESS para {}: {}", username, ex.getMessage());
         }
     }
 
+    /**
+     * Escucha eventos {@link AbstractAuthenticationFailureEvent} y registra un evento de auditoría
+     * con tipo {@link AuditActionType#LOGIN_FAILURE} y código HTTP {@code 401}.
+     *
+     * @param event evento de fallo de autenticación publicado por Spring Security
+     */
     @EventListener
     public void onAuthenticationFailure(AbstractAuthenticationFailureEvent event) {
+        // Paso 1: Extraer el usuario intentado y la clase de excepción (sin incluir la contraseña enviada).
         Authentication auth = event.getAuthentication();
         String username = auth != null && auth.getName() != null ? auth.getName() : "unknown";
         String reason = event.getException() != null ? event.getException().getClass().getSimpleName() : "AuthFailure";
 
         try {
+            // Paso 2: Persistir el evento LOGIN_FAILURE con el motivo técnico del rechazo.
             auditLogService.recordEvent(AuditEventCommand.builder()
                     .actorUsername(username)
                     .actorRole("ANONYMOUS")
@@ -68,6 +90,7 @@ public class SecurityAuditListener {
                     .details("Intento de inicio de sesión fallido (" + reason + ")")
                     .build());
         } catch (Exception ex) {
+            // Paso 3: Evitar que un fallo de auditoría enmascare la respuesta HTTP 401 hacia el cliente.
             log.warn("No se pudo registrar auditoría LOGIN_FAILURE para {}: {}", username, ex.getMessage());
         }
     }

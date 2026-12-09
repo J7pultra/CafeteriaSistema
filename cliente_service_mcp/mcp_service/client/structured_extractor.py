@@ -1,15 +1,13 @@
 """
-Structured Intent & Parameter Extraction using Gemini Flash + Pydantic.
-Replaces brittle regex parsers with deterministic, schema-validated outputs.
-Includes deterministic rule fallback for resilience.
+Extractor estructurado de intenciones y parámetros mediante Gemini JSON + validación Pydantic (`ui_actions.py`).
+Clasifica lenguaje natural en `IntentClassification` con respaldo determinista basado en reglas
+cuando la API de Gemini no está configurada o excede el timeout.
 """
 
 import json
 import logging
 import re
-import urllib.request
-import urllib.error
-from typing import Optional
+import httpx
 from mcp_service.config import settings
 from mcp_service.schemas.ui_actions import (
     IntentClassification,
@@ -23,22 +21,22 @@ INTENT_EXTRACTION_PROMPT = """Eres el clasificador de intenciones del sistema de
 Tu tarea es clasificar la consulta del usuario y extraer sus parámetros de forma estrictamente estructurada.
 
 INTENCIONES POSIBLES:
-1. CREAR_PRODUCTO: El usuario desea crear, registrar o agregar un nuevo café o lote al catálogo (ej. "Crea un cafe con agua a 1 dolar", "agrega cafe con chocolate a 2.50").
+1. CREAR_PRODUCTO: El usuario desea crear, registrar o agregar un nuevo café o lote al catálogo.
 2. ACTUALIZAR_PRECIO: Actualizar precio de un producto por SKU o nombre.
 3. DESACTIVAR_PRODUCTO: Desactivar o eliminar un café específico por SKU.
-4. ADD_TO_CART: Añadir un café al carrito o pedirlo (ej. "añade al carrito un cafe de chocolate", "quiero comprar dos bolsas de etiocafé").
+4. ADD_TO_CART: Añadir un café al carrito o pedirlo.
 5. CONSULTAR_STOCK: Preguntar por existencias, stock bajo, alertas o inventario de bodega.
-6. LISTAR_PRODUCTOS: Preguntar qué cafés hay, cuántos hay en carta o catálogo ("¿cuántos cafés tienen disponibles?", "qué cafés tienen").
-7. BUSCAR_PRODUCTO: Buscar por notas de cata, país de origen, método o palabra clave ("busca cafés con notas a chocolate", "muéstrame cafés de Colombia").
-8. RECOMENDAR_CAFE: Pedir sugerencia o recomendación personalizada ("qué café me recomiendas", "recomiéndame algo dulce").
+6. LISTAR_PRODUCTOS: Preguntar qué cafés hay, cuántos hay en carta o catálogo.
+7. BUSCAR_PRODUCTO: Buscar por notas de cata, país de origen, método o palabra clave.
+8. RECOMENDAR_CAFE: Pedir sugerencia o recomendación personalizada.
 9. RECETA_BARISTA: Preguntar recetas técnicas, molienda, V60, Chemex, Aeropress o Espresso.
-10. RASTREAR_PEDIDO: Consultar estado de una orden (ej. ORD-2026-0001) o historial de compras.
-11. RESETEO_CATALOGO: Solicitud de borrado masivo, vaciado o reseteo total del catálogo ("elimina todos los cafés", "borra todo").
-12. CONFIRMAR_ACCION: El usuario confirma una acción previa que requería confirmación ("proceder con el reseteo", "opcion b", "sí, elimínalos todos").
-13. CONVERSACION_GENERAL: Saludos ("hola"), preguntas generales o consultas fuera de las herramientas.
+10. RASTREAR_PEDIDO: Consultar estado de una orden o historial de compras.
+11. RESETEO_CATALOGO: Solicitud de borrado masivo, vaciado o reseteo total del catálogo.
+12. CONFIRMAR_ACCION: El usuario confirma una acción previa que requería confirmación.
+13. CONVERSACION_GENERAL: Saludos, preguntas generales o consultas fuera de las herramientas.
 
 FORMATO DE RESPUESTA EXIGIDO:
-Debes responder ÚNICAMENTE con un objeto JSON válido (sin formato Markdown, sin ```json ni ```):
+Debes responder ÚNICAMENTE con un objeto JSON válido (sin formato Markdown):
 {
   "intent": "<NOMBRE_DE_LA_INTENCION>",
   "parameters": {
@@ -66,36 +64,36 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin formato Markdown, si
 
 def extract_intent_fallback(user_text: str, user_role: str) -> IntentClassification:
     """
-    Deterministic rule-based fallback if Gemini API is temporarily unavailable.
+    Clasificador determinista de respaldo basado en reglas léxicas cuando Gemini API no responde.
+    Parámetros: `user_text` (mensaje limpio del usuario) y `user_role` (rol RBAC).
+    Retorna `IntentClassification` marcando `requires_admin` e `is_destructive` para resguardar operaciones críticas.
     """
     clean = user_text.strip()
     msg_lower = clean.lower()
-    is_admin = "ADMIN" in (user_role or "").upper()
 
-    # 1. Confirmation of pending critical action
+    # Paso 1: Detectar confirmación explícita de reseteo 2FA o solicitud de borrado masivo de catálogo
     if any(p in msg_lower for p in [
         "proceder con el reseteo", "confirmo el reseteo", "reseteo completo",
-        "reseteo total", "opcion b", "opción b", "elimina todo y no hay motivo"
+        "reseteo total", "opcion b", "opción b", "elimina todo y no hay motivo",
     ]):
         return IntentClassification(
             intent=IntentType.CONFIRMAR_ACCION,
             parameters=IntentParameters(),
             requires_admin=True,
             is_destructive=True,
-            confidence=0.95
+            confidence=0.95,
         )
 
-    # 2. Reset or delete all
     if any(p in msg_lower for p in ["elimina todos", "borra todos", "elimines todos", "borres todos", "vaciar catalogo", "vaciar catálogo"]):
         return IntentClassification(
             intent=IntentType.RESETEO_CATALOGO,
             parameters=IntentParameters(),
             requires_admin=True,
             is_destructive=True,
-            confidence=0.98
+            confidence=0.98,
         )
 
-    # 3. Add to cart
+    # Paso 2: Detectar intención de agregar productos al carrito de compras
     if any(w in msg_lower for w in ["carrito", "carro", "canasta", "añda", "añade al", "agrega al", "añadir al", "comprar un", "pedir un"]):
         target_name = None
         for cand in ["chocolate", "americano", "descafeinado", "leche", "etiopía", "huila", "guatemala"]:
@@ -106,25 +104,21 @@ def extract_intent_fallback(user_text: str, user_role: str) -> IntentClassificat
             intent=IntentType.ADD_TO_CART,
             parameters=IntentParameters(query=target_name or clean),
             requires_admin=False,
-            confidence=0.95
+            confidence=0.95,
         )
 
-    # 4. Create product
+    # Paso 3: Detectar alta administrativa de producto extrayendo nombre y precio aproximado
     if any(trig in msg_lower for trig in ["crea", "crear", "agrega", "agregar", "nuevo café", "nuevo cafe", "registra", "registrar", "pon un cafe"]):
-        # Extract price if present
         price = 3.50
-        pm = re.search(r'(?:precio\s+(?:sea\s+(?:de\s+)?)?|a|por|\$)\s*(\d+(?:[.,]\d+)?)', clean, re.IGNORECASE)
+        pm = re.search(r"(?:precio\s+(?:sea\s+(?:de\s+)?)?|a|por|\$)\s*(\d+(?:[.,]\d+)?)", clean, re.IGNORECASE)
         if pm:
             try:
-                price = float(pm.group(1).replace(',', '.'))
+                price = float(pm.group(1).replace(",", "."))
             except ValueError:
                 pass
-
-        # Extract name
-        name_m = re.search(r'(?:agrega|crea|añade|registra|pon)\s+(?:un\s+|el\s+)?([^,;\$]+)', clean, re.IGNORECASE)
+        name_m = re.search(r"(?:agrega|crea|añade|registra|pon)\s+(?:un\s+|el\s+)?([^,;\$]+)", clean, re.IGNORECASE)
         name = name_m.group(1).strip() if name_m else "Café de Especialidad"
-        name = re.sub(r'\s+(?:y\s+el\s+precio|a\s+\d+|por\s+\d+|con\s+precio).*$', '', name, flags=re.IGNORECASE).strip()
-
+        name = re.sub(r"\s+(?:y\s+el\s+precio|a\s+\d+|por\s+\d+|con\s+precio).*$", "", name, flags=re.IGNORECASE).strip()
         return IntentClassification(
             intent=IntentType.CREAR_PRODUCTO,
             parameters=IntentParameters(
@@ -132,94 +126,80 @@ def extract_intent_fallback(user_text: str, user_role: str) -> IntentClassificat
                 precio=price,
                 stockInicial=50,
                 categoria="BEBIDAS_CALIENTES",
-                tueste="MEDIUM"
+                tueste="MEDIUM",
             ),
             requires_admin=True,
-            confidence=0.92
+            confidence=0.92,
         )
 
-    # 5. Search product
+    # Paso 4: Detectar búsqueda o listado general de catálogo; en otro caso degradar a conversación general
     if any(w in msg_lower for w in ["busca", "buscar", "muéstrame cafés", "muestrame cafes", "notas a"]):
-        # Extract search term
         q = clean
-        qm = re.search(r'(?:busca|buscar|con notas a|muéstrame|muestrame)\s+(.+)', clean, re.IGNORECASE)
+        qm = re.search(r"(?:busca|buscar|con notas a|muéstrame|muestrame)\s+(.+)", clean, re.IGNORECASE)
         if qm:
             q = qm.group(1).strip()
         return IntentClassification(
             intent=IntentType.BUSCAR_PRODUCTO,
             parameters=IntentParameters(query=q),
-            confidence=0.9
+            confidence=0.9,
         )
 
-    # 6. List products
     if any(w in msg_lower for w in ["cuantos", "cuántos", "que cafés", "qué cafés", "carta", "menú", "menu", "catálogo", "catalogo", "disponibles"]):
         return IntentClassification(
             intent=IntentType.LISTAR_PRODUCTOS,
             parameters=IntentParameters(),
-            confidence=0.95
+            confidence=0.95,
         )
 
     return IntentClassification(
         intent=IntentType.CONVERSACION_GENERAL,
         parameters=IntentParameters(query=clean),
-        confidence=0.8
+        confidence=0.8,
     )
 
 
 def classify_user_intent(user_message: str, user_role: str = "ROLE_CUSTOMER") -> IntentClassification:
     """
-    Classifies user message into structured Pydantic schema using Gemini Flash (temperature=0),
-    with robust fallback.
+    Clasifica la consulta del usuario en el esquema `IntentClassification` usando Gemini (`responseMimeType=application/json`).
+    Parámetros: `user_message` y `user_role` (inyectado para contexto).
+    Ejecuta cadena de modelos de respaldo con `temperature=0.0` y recurre a `extract_intent_fallback` si todos fallan.
     """
+    # Paso 1: Si no hay clave de Gemini configurada, resolver inmediatamente por reglas deterministas
     api_key = settings.GEMINI_API_KEY
     if not api_key:
         return extract_intent_fallback(user_message, user_role)
 
-    models_to_try = [
-        "gemini-3.5-flash-lite",
-        "gemini-flash-lite-latest",
-        "gemini-2.5-flash",
-    ]
+    # Paso 2: Construir cadena de modelos respetando el modelo configurado sin degradación inicial
+    preferred = getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite")
+    models_to_try = [preferred] if preferred else []
+    for m in ("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash"):
+        if m not in models_to_try:
+            models_to_try.append(m)
 
     payload = {
-        "system_instruction": {
-            "parts": [{"text": INTENT_EXTRACTION_PROMPT}]
-        },
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": f"Rol del usuario: {user_role}\nMensaje: {user_message}"}]
-        }],
-        "generationConfig": {
-            "temperature": 0.0,
-            "responseMimeType": "application/json",
-            "maxOutputTokens": 350,
-        }
+        "system_instruction": {"parts": [{"text": INTENT_EXTRACTION_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": f"Rol del usuario: {user_role}\nMensaje: {user_message}"}]}],
+        "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json", "maxOutputTokens": 350},
     }
 
-    body_bytes = json.dumps(payload).encode("utf-8")
-
-    for model in models_to_try:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            req = urllib.request.Request(
-                url,
-                data=body_bytes,
-                headers={"Content-Type": "application/json; charset=utf-8"},
-                method="POST"
-            )
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                candidates = data.get("candidates") or []
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts:
-                        raw_json = parts[0].get("text", "").strip()
-                        parsed = json.loads(raw_json)
-                        validated = IntentClassification(**parsed)
-                        logger.info(f"Gemini structured intent extracted: {validated.intent}")
-                        return validated
-        except Exception as exc:
-            logger.debug(f"Gemini extraction attempt with {model} failed: {exc}")
-            continue
+    # Paso 3: Invocar Gemini vía httpx con timeout acotado (5s) y validar la salida con Pydantic
+    with httpx.Client(timeout=5.0) as client:
+        for model in models_to_try:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                resp = client.post(url, json=payload)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        if parts:
+                            parsed = json.loads(parts[0].get("text", "").strip())
+                            validated = IntentClassification(**parsed)
+                            logger.info("Gemini structured intent extracted: %s", validated.intent)
+                            return validated
+            except Exception as exc:
+                logger.debug("Gemini extraction attempt with %s failed: %s", model, exc)
+                continue
 
     return extract_intent_fallback(user_message, user_role)

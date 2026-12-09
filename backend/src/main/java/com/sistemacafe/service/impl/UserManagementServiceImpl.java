@@ -33,6 +33,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /** Lista todas las cuentas de usuario con rol {@link RoleType#ROLE_BARISTA}. */
     @Override
     @Transactional(readOnly = true)
     public List<StaffUserResponseDto> listBaristas() {
@@ -41,6 +42,12 @@ public class UserManagementServiceImpl implements UserManagementService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Crea una cuenta de personal barista validando unicidad de credenciales y cifrando la clave.
+     *
+     * @param dto datos de alta del barista (username, email, password).
+     * @return ficha del usuario creado sin exponer credenciales.
+     */
     @Override
     @Transactional
     @Audited(action = AuditActionType.CREATE, entity = "User")
@@ -63,6 +70,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         return toStaffDto(saved);
     }
 
+    /** Habilita o suspende la cuenta de un miembro del personal protegiendo cuentas Admin contra bloqueo. */
     @Override
     @Transactional
     @Audited(action = AuditActionType.STATUS_CHANGE, entity = "User")
@@ -75,6 +83,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         return toStaffDto(updated);
     }
 
+    /** Verifica que el usuario y correo del nuevo miembro de personal no existan previamente. */
     private void validateUniqueStaffCredentials(String username, String email) {
         if (userRepository.existsByUsername(username)) {
             throw new DuplicateResourceException(
@@ -86,6 +95,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
     }
 
+    /** Busca o crea de forma idempotente el rol {@link RoleType#ROLE_BARISTA}. */
     private Role resolveBaristaRole() {
         return roleRepository.findByName(RoleType.ROLE_BARISTA)
                 .orElseGet(() -> roleRepository.save(Role.builder()
@@ -94,11 +104,13 @@ public class UserManagementServiceImpl implements UserManagementService {
                         .build()));
     }
 
+    /** Recupera un usuario por ID o lanza {@link ResourceNotFoundException}. */
     private User findUserOrThrow(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario", "id", id));
     }
 
+    /** Impide deshabilitar cuentas con rol {@link RoleType#ROLE_ADMIN} para evitar bloqueos administrativos. */
     private void validateStatusTransition(User user, boolean enabled) {
         boolean isAdmin = user.getRoles().stream()
                 .anyMatch(role -> RoleType.ROLE_ADMIN.name().equals(role.getName()));
@@ -107,6 +119,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
     }
 
+    /** Proyecta la entidad {@link User} hacia el DTO de personal {@link StaffUserResponseDto}. */
     private StaffUserResponseDto toStaffDto(User user) {
         List<String> roleNames = user.getRoles().stream()
                 .map(Role::getName)

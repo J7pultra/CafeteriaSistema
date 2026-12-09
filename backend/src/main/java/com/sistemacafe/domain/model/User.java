@@ -1,3 +1,8 @@
+// ============================================================================
+// Rol arquitectónico: Entidad JPA de identidad y credenciales (`users`),
+// base de autenticación JWT y autorización RBAC/PBAC mediante su relación
+// `user_roles` hacia {@link Role} y {@link Permission}.
+// ============================================================================
 package com.sistemacafe.domain.model;
 
 import jakarta.persistence.Column;
@@ -23,6 +28,21 @@ import lombok.ToString;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Entidad persistente de cuenta de usuario para personal interno (administradores, baristas)
+ * y clientes autenticados en la plataforma.
+ * <p>
+ * Características arquitectónicas clave:
+ * <ul>
+ *   <li>Restricciones de unicidad {@code uk_users_username} y {@code uk_users_email} junto con
+ *       índices dedicados para login indistinto por usuario o correo.</li>
+ *   <li>Excluye {@code password} y {@code roles} en {@code toString()} para impedir fugas de
+ *       hashes BCrypt en logs o trazas de auditoría.</li>
+ *   <li>Relación {@code @ManyToMany(fetch = FetchType.EAGER)} hacia {@link Role} sobre la tabla
+ *       {@code user_roles} para resolver autoridades durante la autenticación Spring Security.</li>
+ *   <li>Hereda de {@link AuditableEntity} auditoría temporal, de actor y control optimista.</li>
+ * </ul>
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -56,9 +76,11 @@ public class User extends AuditableEntity {
     @Column(name = "email", nullable = false, length = 100)
     private String email;
 
+    /** Hash BCrypt (factor 12 en {@code SecurityConfig}) de la contraseña del usuario. */
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
+    /** Habilitación operativa de la cuenta; cuentas suspendidas ({@code false}) no pueden autenticarse. */
     @Builder.Default
     @Column(name = "enabled", nullable = false)
     private boolean enabled = true;
@@ -72,10 +94,20 @@ public class User extends AuditableEntity {
     )
     private Set<Role> roles = new HashSet<>();
 
+    /**
+     * Agrega un rol al conjunto de roles asignados al usuario.
+     *
+     * @param role entidad {@link Role} a vincular con el usuario
+     */
     public void addRole(Role role) {
         this.roles.add(role);
     }
 
+    /**
+     * Retira un rol del conjunto de roles asignados al usuario.
+     *
+     * @param role entidad {@link Role} a desvincular del usuario
+     */
     public void removeRole(Role role) {
         this.roles.remove(role);
     }

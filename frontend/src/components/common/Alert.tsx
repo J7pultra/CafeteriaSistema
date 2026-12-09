@@ -1,13 +1,21 @@
 import React from 'react'
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react'
 
+/**
+ * Propiedades de configuración para el componente de alerta visual {@link Alert}.
+ */
 interface AlertProps {
   type?: 'error' | 'warning' | 'success' | 'info'
   message: string
   onClose?: () => void
 }
 
+/**
+ * Banner de notificación reutilizable con soporte para severidades (`error`, `warning`,
+ * `success`, `info`), iconografía contextual y botón opcional de cierre accesible.
+ */
 export const Alert: React.FC<AlertProps> = ({ type = 'info', message, onClose }) => {
+  // Mapa de tokens CSS e ícono correspondiente según el nivel de severidad recibido
   const styles = {
     error: {
       bg: 'var(--accent-red-soft)',
@@ -52,10 +60,13 @@ export const Alert: React.FC<AlertProps> = ({ type = 'info', message, onClose })
       }}
       role="alert"
     >
+      {/* Contenido principal: ícono de estado y mensaje descriptivo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         {styles.icon}
         <span>{message}</span>
       </div>
+
+      {/* Acción opcional de descarte cuando el contenedor provee onClose */}
       {onClose && (
         <button
           onClick={onClose}

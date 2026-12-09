@@ -1,3 +1,8 @@
+// ============================================================================
+// Rol arquitectónico: Agregado raíz JPA de pedidos (`orders`), que encapsula
+// la relación con `Customer` y sus líneas `OrderItem`, garantizando consistencia
+// financiera (subtotal, descuento, IVA 12% y total) mediante invariantes de dominio.
+// ============================================================================
 package com.sistemacafe.domain.model;
 
 import com.sistemacafe.domain.enums.OrderStatus;
@@ -30,6 +35,21 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Entidad raíz de una orden de compra en cafetería persistida en la tabla {@code orders}.
+ * <p>
+ * Relaciones y reglas estructurales:
+ * <ul>
+ *   <li>{@code @ManyToOne(fetch = LAZY, optional = false)} hacia {@link Customer} ({@code customer_id}),
+ *       evitando cargas innecesarias del grafo de clientes en listados masivos.</li>
+ *   <li>{@code @OneToMany(mappedBy = "order", cascade = ALL, orphanRemoval = true)} hacia {@link OrderItem},
+ *       gestionando el ciclo de vida completo de las líneas desde el agregado padre.</li>
+ *   <li>Restricción única {@code uk_orders_number} e índices sobre {@code order_number},
+ *       {@code customer_id}, {@code status} y {@code created_at} para consultas operativas y métricas.</li>
+ *   <li>Excluye {@code customer} e {@code items} de {@code toString()} para prevenir recursión infinita
+ *       y excepciones de carga perezosa fuera de sesión.</li>
+ * </ul>
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -56,6 +76,7 @@ public class Order extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Código único de negocio (ej. {@code ORD-XXXXXXXX}) usado como clave natural en {@code equals/hashCode}. */
     @EqualsAndHashCode.Include
     @Column(name = "order_number", nullable = false, length = 36)
     private String orderNumber;
@@ -96,6 +117,12 @@ public class Order extends AuditableEntity {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<OrderItem> items = new ArrayList<>();
 
+    /**
+     * Agrega una línea de detalle manteniendo la sincronización bidireccional {@code item.order = this}
+     * y recalculando los totales de la orden con la tasa impositiva por defecto del 12%.
+     *
+     * @param item línea de producto a incorporar; si es {@code null} no produce cambios
+     */
     public void addItem(OrderItem item) {
         if (item != null) {
             items.add(item);
@@ -104,6 +131,12 @@ public class Order extends AuditableEntity {
         }
     }
 
+    /**
+     * Retira una línea de detalle desvinculando la referencia padre (disparando {@code orphanRemoval})
+     * y recalcula los importes de la orden con el IVA estándar del 12%.
+     *
+     * @param item línea de producto a remover; si es {@code null} no produce cambios
+     */
     public void removeItem(OrderItem item) {
         if (item != null) {
             items.remove(item);
@@ -112,6 +145,15 @@ public class Order extends AuditableEntity {
         }
     }
 
+    /**
+     * Recalcula de forma determinista {@code subtotal}, {@code tax} y {@code totalAmount}
+     * con precisión financiera de dos decimales ({@link RoundingMode#HALF_UP}).
+     * <p>
+     * Suma los subtotales de las líneas, resta el descuento evitando bases negativas
+     * ({@code max(0)}) y aplica la tasa {@code taxRate} indicada sobre la base imponible.
+     *
+     * @param taxRate alícuota fiscal decimal (por ejemplo {@code 0.12} para 12%); si es {@code null} asume {@code 0}
+     */
     public void recalculateTotals(BigDecimal taxRate) {
         BigDecimal sumSubtotal = items.stream()
                 .map(item -> item != null && item.getSubtotalAmount() != null ? item.getSubtotalAmount() : BigDecimal.ZERO)

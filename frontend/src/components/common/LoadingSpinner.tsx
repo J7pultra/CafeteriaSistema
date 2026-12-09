@@ -1,6 +1,10 @@
 import React from 'react'
 import { Coffee } from 'lucide-react'
 
+/**
+ * Indicador de carga animado con estética de cafetería (aro giratorio + ícono de taza)
+ * y etiqueta descriptiva opcional.
+ */
 export const LoadingSpinner: React.FC<{ size?: number; label?: string }> = ({
   size = 44,
   label = 'Cargando datos...',
@@ -18,6 +22,7 @@ export const LoadingSpinner: React.FC<{ size?: number; label?: string }> = ({
       }}
       data-testid="loading-spinner"
     >
+      {/* Contenedor relativo del aro rotatorio y el ícono central */}
       <div
         style={{
           position: 'relative',
@@ -41,6 +46,8 @@ export const LoadingSpinner: React.FC<{ size?: number; label?: string }> = ({
         />
         <Coffee size={Math.round(size * 0.42)} color="var(--accent-gold)" className="float-slow" />
       </div>
+
+      {/* Mensaje de estado durante la espera de datos */}
       {label && <span style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{label}</span>}
     </div>
   )

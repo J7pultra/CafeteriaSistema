@@ -10,14 +10,27 @@ import SommelierHighlighter from '../common/SommelierHighlighter'
 import CartDrawer from '../common/CartDrawer'
 import FlyingCartOverlay from '../common/FlyingCartOverlay'
 
+/**
+ * Estructura maestra (shell) de la aplicación que adapta la navegación según el estado
+ * de autenticación:
+ * - Invitado (`!isAuthenticated`): cabecera superior fija con acceso a menú, drawer de carrito,
+ *   chat asistente e inicio de sesión.
+ * - Autenticado: barra lateral colapsable (`Sidebar`), barra superior (`Navbar`) y área principal.
+ * En ambos modos monta las capas globales (`CartDrawer`, `FlyingCartOverlay`, `FloatingChatWidget`
+ * y `SommelierHighlighter`) junto al `<Outlet />` de React Router.
+ */
 export const Layout: React.FC = () => {
   const { isAuthenticated } = useAuth()
   const { totalCount, openCart, lastAddedAt } = useCart()
   const location = useLocation()
+  // Estado de colapso de la barra lateral en escritorio
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  // Controla la apertura del drawer lateral en pantallas móviles
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  // Activa animación de rebote en el botón de carrito para invitados tras agregar un producto
   const [guestCartBump, setGuestCartBump] = useState(false)
 
+  // Dispara brevemente la animación `cart-bump` cuando cambia la marca temporal de adición al carrito
   useEffect(() => {
     if (lastAddedAt > 0) {
       setGuestCartBump(true)
@@ -29,7 +42,7 @@ export const Layout: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-primary)' }}>
-        {/* Guest Header */}
+        {/* Cabecera superior fija para visitantes no autenticados */}
         <header
           style={{
             height: '70px',
@@ -45,6 +58,7 @@ export const Layout: React.FC = () => {
             zIndex: 100,
           }}
         >
+          {/* Marca institucional con enlace directo al catálogo público */}
           <Link
             to="/store"
             className="nav-link-animated"
@@ -76,7 +90,7 @@ export const Layout: React.FC = () => {
             </div>
           </Link>
 
-          {/* Guest Navigation */}
+          {/* Navegación principal de invitado: Menú, Carrito con insignia, Asistente e Iniciar Sesión */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             <Link
               to="/store"
@@ -163,13 +177,14 @@ export const Layout: React.FC = () => {
           </div>
         </header>
 
-        {/* Guest Main Content */}
+        {/* Contenido principal con transición animada por cambio de ruta */}
         <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 24px' }}>
           <div key={location.pathname} className="page-transition-enter">
             <Outlet />
           </div>
         </main>
 
+        {/* Capas globales flotantes (carrito, animación de vuelo, chat y resaltador Sommelier) */}
         <CartDrawer />
         <FlyingCartOverlay />
         <FloatingChatWidget />
@@ -180,12 +195,15 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="app-container">
+      {/* Navegación lateral adaptativa para escritorio y móvil */}
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
+
+      {/* Columna principal: barra superior contextual y vista activa de ruta */}
       <div className="main-content">
         <Navbar onOpenMobileMenu={() => setIsMobileSidebarOpen(true)} />
         <main className="page-container">
@@ -194,6 +212,8 @@ export const Layout: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Capas globales flotantes compartidas */}
       <CartDrawer />
       <FlyingCartOverlay />
       <FloatingChatWidget />

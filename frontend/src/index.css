@@ -1,8 +1,14 @@
+/* ============================================================================
+ * Hoja de estilos global de Sistema Café (Design System, Layout y Animaciones)
+ * ============================================================================
+ * Tokens CSS corporativos: tipografía editorial/UI, paleta oscura "Charcoal Obsidian
+ * & Warm Parchment", bordes sutiles, sombras, radios y curva de transición estándar.
+ */
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Playfair Display', Georgia, Cambria, serif;
 
-  /* Refined Artisanal Coffee Palette - Charcoal Obsidian & Warm Parchment (No Muddy Browns) */
+  /* Paleta artesanal de cafetería: obsidiana carbón, pergamino cálido y acentos dorados */
   --bg-primary: #0D0C0B;
   --bg-secondary: #141211;
   --bg-card: #1A1817;
@@ -110,13 +116,13 @@ textarea {
   background: var(--accent-gold);
 }
 
-/* App Container */
+/* Contenedor principal tipo dashboard: barra lateral fija + columna de contenido fluida */
 .app-container {
   display: flex;
   min-height: 100vh;
 }
 
-/* Sidebar */
+/* Barra lateral colapsable con transición acelerada por GPU y estado sticky en escritorio */
 .sidebar {
   width: 268px;
   background-color: var(--bg-secondary);
@@ -822,6 +828,7 @@ textarea {
   }
 }
 
+/* Ajustes responsivos intermedios (<= 768px): apila contenedor, ajusta barra superior y relleno */
 @media (max-width: 768px) {
   .app-container {
     flex-direction: column;
@@ -842,7 +849,12 @@ textarea {
   }
 }
 
-/* Co-Navigation, Spotlight & Global Enterprise Animation System */
+/* ============================================================================
+ * Sistema global de co-navegación, spotlight y animaciones empresariales
+ * ============================================================================
+ * Define los @keyframes compartidos para transiciones de página, tarjetas,
+ * modales, drawers, carrito interactivo, burbujas de chat y señales de voz.
+ */
 @keyframes pulseGlow {
   0% {
     box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4), 0 0 15px rgba(245, 158, 11, 0.4), inset 0 0 10px rgba(245, 158, 11, 0.1);
@@ -1194,6 +1206,48 @@ textarea {
   animation: cardAddedFlash 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Resaltado animado con borde café claro (#D4A373) para filas recién creadas o editadas vía co-navegación */
+@keyframes catalogRowPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.99);
+    background-color: rgba(212, 163, 115, 0.26);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(0) scale(1.005);
+    background-color: rgba(212, 163, 115, 0.16);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: rgba(212, 163, 115, 0.09);
+  }
+}
+
+.catalog-row-highlight {
+  position: relative;
+  background-color: rgba(212, 163, 115, 0.09) !important;
+  outline: 2px solid rgba(212, 163, 115, 0.92);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 22px rgba(212, 163, 115, 0.2), 0 0 18px rgba(212, 163, 115, 0.28);
+  animation: catalogRowPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.catalog-row-highlight td {
+  border-top: 1px solid rgba(212, 163, 115, 0.85) !important;
+  border-bottom: 1px solid rgba(212, 163, 115, 0.85) !important;
+  background-color: rgba(212, 163, 115, 0.08);
+}
+
+.catalog-row-highlight td:first-child {
+  border-left: 3px solid var(--accent-gold);
+}
+
+.catalog-row-highlight td:last-child {
+  border-right: 2px solid rgba(212, 163, 115, 0.85);
+}
+
 .product-card-interactive {
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.25s ease;
   position: relative;
@@ -1382,6 +1436,74 @@ textarea {
   animation: pulseRingBeacon 2s infinite;
 }
 
+/* ============================================================================
+ * Subsistema visual del Asistente de Voz (Voice Chat & Live Mic Feedback)
+ * ============================================================================
+ * Flujo visual paso a paso:
+ * - Paso 1 (@keyframes voiceWaveBar): Oscila cada barra verticalmente entre
+ *   scaleY(0.35)/opacity(0.65) y scaleY(1)/opacity(1) en ciclos de 0.75s.
+ * - Paso 2 (.voice-wave-bars): Contenedor flex compacto (14px alto) que alinea
+ *   las 3 barras activas durante la captura de voz o respuesta hablada.
+ * - Paso 3 (nth-child delays): Desfase escalonado de 0s, 0.16s y 0.32s para
+ *   generar un efecto orgánico de ecualizador sin requerir cálculos en JS.
+ */
+@keyframes voiceWaveBar {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.voice-wave-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.voice-wave-bars span {
+  width: 2.5px;
+  height: 12px;
+  border-radius: 2px;
+  background-color: var(--accent-gold);
+  animation: voiceWaveBar 0.75s ease-in-out infinite;
+}
+
+/* Desfase de fase por barra para simular onda acústica continua */
+.voice-wave-bars span:nth-child(1) { animation-delay: 0s; }
+.voice-wave-bars span:nth-child(2) { animation-delay: 0.16s; }
+.voice-wave-bars span:nth-child(3) { animation-delay: 0.32s; }
+
+/* Indicador circular pulsante que señala escucha activa del micrófono */
+.voice-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-gold);
+  display: inline-block;
+  box-shadow: 0 0 0 0 rgba(212, 163, 115, 0.7);
+  animation: pulseRingBeacon 1.6s infinite;
+}
+
+/*
+ * Flujo de resaltado de la caja de entrada de voz (.voice-input-box-active):
+ * - Paso 1 (@keyframes voiceInputGlow): Alterna la intensidad del borde dorado
+ *   entre rgba(212, 163, 115, 0.72) y rgba(228, 184, 137, 0.98) cada 2.2s.
+ * - Paso 2 (.voice-input-box-active): Se aplica al contenedor del prompt en
+ *   ChatPage mientras voiceModeEnabled está activo para dar feedback continuo.
+ */
+@keyframes voiceInputGlow {
+  0%, 100% {
+    border-color: rgba(212, 163, 115, 0.72);
+  }
+  50% {
+    border-color: rgba(228, 184, 137, 0.98);
+  }
+}
+
+.voice-input-box-active {
+  animation: voiceInputGlow 2.2s ease-in-out infinite;
+}
+
+/* Backdrop y panel deslizante lateral (Drawer del carrito / paneles auxiliares) */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -1438,6 +1560,7 @@ textarea {
   display: none;
 }
 
+/* Adaptación móvil (< 768px): convierte la barra lateral en cajón deslizable con overlay */
 @media (max-width: 768px) {
   .mobile-menu-btn {
     display: flex;

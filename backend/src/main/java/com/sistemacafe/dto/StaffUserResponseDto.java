@@ -10,6 +10,9 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * DTO de respuesta con datos básicos, estado activo y roles asignados a personal operativo/barista.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

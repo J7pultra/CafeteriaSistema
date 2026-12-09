@@ -1,3 +1,6 @@
+/**
+ * Pruebas unitarias de los interceptores JWT/Correlation-Id y adaptadores de respuesta de `services/api.ts`.
+ */
 import { describe, it, expect, beforeEach } from 'vitest'
 import api, { extractApiError, unwrapApiResponse, unwrapPagedResponse } from '../services/api'
 

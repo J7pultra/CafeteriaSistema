@@ -1,6 +1,12 @@
+# ==============================================================================
+# Orquestación completa de Sistema Café Enterprise (6 servicios interconectados)
+# Red privada bridge: `coffee_enterprise_network`
+# Volúmenes persistentes: PostgreSQL, Redis AOF/RDB, caché local de Whisper y logs
+# ==============================================================================
 services:
   # ============================================================================
-  # 1. Relational Database (PostgreSQL 16)
+  # 1. Base de Datos Relacional Transaccional (PostgreSQL 16 Alpine)
+  # Persiste usuarios, roles/permisos PBAC, clientes, productos, pedidos y audit_logs
   # ============================================================================
   postgres:
     image: postgres:16-alpine
@@ -32,12 +38,15 @@ services:
           memory: 128M
 
   # ============================================================================
-  # 2. Distributed In-Memory Cache (Redis 7.2)
+  # 2. Caché Distribuida y Memoria Multinivel (Redis 7.2 Alpine)
+  # DB 0: memoria conversacional | DB 1: acciones pendientes 2FA |
+  # DB 2: caché semántica | DB 3: snapshots de catálogo/herramientas y audio TTS
   # ============================================================================
   redis:
     image: redis:7.2-alpine
     container_name: coffee-redis
     restart: unless-stopped
+    # Carga configuración endurecida desde archivo montado en solo lectura
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     volumes:
       - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
@@ -62,7 +71,8 @@ services:
           memory: 64M
 
   # ============================================================================
-  # 3. Enterprise Core Backend (Spring Boot 3.3.5 / Java 21) [Imagen 1 de 4]
+  # 3. Backend Core Empresarial (Spring Boot 3.3.5 / Java 21) [Imagen 1 de 4]
+  # Expone API REST segura con JWT HS256, PBAC, AOP AuditLog y caché Redis
   # ============================================================================
   backend:
     build:
@@ -83,6 +93,7 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-coffeepassword}
       - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.PostgreSQLDialect
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      # Clave HMAC compartida con `mcp-client` para validación Zero-Trust de JWT
       - JWT_SECRET=${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       - JWT_EXPIRATION_MS=86400000
       - JWT_REFRESH_EXPIRATION_MS=604800000
@@ -116,7 +127,8 @@ services:
           memory: 256M
 
   # ============================================================================
-  # 4. MCP Server (Spring Boot 3.4 / Spring AI WebFlux SSE) [Imagen 2 de 4]
+  # 4. Servidor MCP (Spring Boot 3.4 / Spring AI WebFlux SSE) [Imagen 2 de 4]
+  # Publica herramientas de negocio (@Tool) consumidas por Gemini vía MCP/REST
   # ============================================================================
   mcp-server:
     build:
@@ -154,7 +166,8 @@ services:
           memory: 128M
 
   # ============================================================================
-  # 5. MCP Client (AI Chatbot Agent & Orquestador Multi-Rol) [Imagen 3 de 4]
+  # 5. Cliente MCP, Orquestador IA, TTS y STT Local (Python Starlette) [Imagen 3 de 4]
+  # Procesa chat SSE, Gemini + herramientas MCP, PromptShield, Edge-TTS y faster-whisper
   # ============================================================================
   mcp-client:
     build:
@@ -164,7 +177,9 @@ services:
     container_name: coffee-mcp-client
     restart: unless-stopped
     volumes:
+      # Montaje directo del paquete Python y caché persistente de pesos Whisper
       - ./cliente_service_mcp/mcp_service:/app/mcp_service
+      - whisper_cache:/app/.cache/whisper
     environment:
       - MCP_SERVER_URL=http://mcp-server:8001
       - BACKEND_API_BASE_URL=http://backend:8080/api/v1
@@ -179,6 +194,15 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - TTS_ENABLED=${TTS_ENABLED:-true}
+      - TTS_VOICE=${TTS_VOICE:-es-EC-AndreaNeural}
+      - TTS_RATE=${TTS_RATE:-+0%}
+      - TTS_PITCH=${TTS_PITCH:-+0Hz}
+      - TTS_CACHE_TTL_SECONDS=${TTS_CACHE_TTL_SECONDS:-600}
+      - STT_ENABLED=${STT_ENABLED:-true}
+      - STT_MODEL_SIZE=${STT_MODEL_SIZE:-base}
+      - STT_LANGUAGE=${STT_LANGUAGE:-es}
+      - STT_CACHE_DIR=/app/.cache/whisper
     networks:
       - coffee-network
     ports:
@@ -197,14 +221,16 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.50'
-          memory: 256M
+          # Capacidad ampliada (1024M / 1.50 vCPU) para inferencia Whisper CPU int8 + VAD sin OOM
+          cpus: '1.50'
+          memory: 1024M
         reservations:
-          cpus: '0.10'
-          memory: 64M
+          cpus: '0.25'
+          memory: 256M
 
   # ============================================================================
-  # 6. Frontend & Nginx Gateway (React 19 / TypeScript / Nginx) [Imagen 4 de 4]
+  # 6. Frontend SPA & Gateway Reverso Nginx (React 19 / TypeScript) [Imagen 4 de 4]
+  # Sirve estáticos Vite y enruta /api/v1 -> backend, /api/chat|tts|stt -> mcp-client
   # ============================================================================
   frontend:
     build:
@@ -237,6 +263,39 @@ services:
           cpus: '0.10'
           memory: 32M
 
+  # ============================================================================
+  # 7. Visor y Administración Web PostgreSQL (pgAdmin 4)
+  # Interfaz web en http://localhost:5050 dentro de la misma red Docker
+  # para inspeccionar tablas, claves foráneas y ejecutar consultas SQL
+  # ============================================================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: coffee-pgadmin
+    restart: unless-stopped
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_DEFAULT_EMAIL:-admin@sistemacafe.com}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_DEFAULT_PASSWORD:-admin123}
+      - PGADMIN_CONFIG_SERVER_MODE=True
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      # Precarga el servidor "Sistema Café (PostgreSQL 16)" apuntando a postgres:5432
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - coffee-network
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.10'
+          memory: 128M
+
 networks:
   coffee-network:
     driver: bridge
@@ -247,5 +306,9 @@ volumes:
     name: coffee_postgres_data
   redis_data:
     name: coffee_redis_data
+  whisper_cache:
+    name: coffee_whisper_cache
   backend_logs:
     name: coffee_backend_logs
+  pgadmin_data:
+    name: coffee_pgadmin_data

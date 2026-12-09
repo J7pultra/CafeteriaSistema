@@ -41,11 +41,18 @@ public class GlobalExceptionHandler {
     private final ObjectProvider<AuditLogService> auditLogServiceProvider;
     private final ObjectProvider<AuditRequestMetadataResolver> metadataResolverProvider;
 
+    /** Constructor por defecto empleado cuando los beans opcionales de auditoría no están presentes. */
     public GlobalExceptionHandler() {
         this.auditLogServiceProvider = null;
         this.metadataResolverProvider = null;
     }
 
+    /**
+     * Constructor inyectado con proveedores opcionales para registrar eventos {@code ACCESS_DENIED} en auditoría.
+     *
+     * @param auditLogServiceProvider  proveedor diferido del servicio de auditoría.
+     * @param metadataResolverProvider extractor de IP, método, ruta y User-Agent HTTP.
+     */
     @Autowired
     public GlobalExceptionHandler(
             ObjectProvider<AuditLogService> auditLogServiceProvider,
@@ -54,48 +61,56 @@ public class GlobalExceptionHandler {
         this.metadataResolverProvider = metadataResolverProvider;
     }
 
+    /** Mapea recursos inexistentes a HTTP 404 ({@code RESOURCE_NOT_FOUND}). */
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFoundException(
             ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", ex.getMessage(), request, null);
     }
 
+    /** Mapea conflictos de unicidad a HTTP 409 ({@code DuplicateResourceException}). */
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateResourceException(
             DuplicateResourceException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, ex.getErrorCode(), ex.getMessage(), request, null);
     }
 
+    /** Mapea falta de inventario suficiente a HTTP 422 Unprocessable Entity. */
     @ExceptionHandler(InsufficientStockException.class)
     public ResponseEntity<ErrorResponse> handleInsufficientStockException(
             InsufficientStockException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getErrorCode(), ex.getMessage(), request, null);
     }
 
+    /** Mapea transiciones inválidas en el ciclo de vida de un pedido a HTTP 422. */
     @ExceptionHandler(InvalidOrderTransitionException.class)
     public ResponseEntity<ErrorResponse> handleInvalidOrderTransitionException(
             InvalidOrderTransitionException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getErrorCode(), ex.getMessage(), request, null);
     }
 
+    /** Mapea violaciones generales de reglas de negocio a HTTP 422. */
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ErrorResponse> handleBusinessRuleException(
             BusinessRuleException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_ENTITY, "BUSINESS_RULE_VIOLATION", ex.getMessage(), request, null);
     }
 
+    /** Mapea operaciones sin autorización de negocio a HTTP 401. */
     @ExceptionHandler(UnauthorizedOperationException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorizedOperationException(
             UnauthorizedOperationException ex, HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request, null);
     }
 
+    /** Mapea tokens de refresco o sesión inválidos a HTTP 401. */
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<ErrorResponse> handleInvalidTokenException(
             InvalidTokenException ex, HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request, null);
     }
 
+    /** Mapea JWT expirados a HTTP 401 ({@code TOKEN_EXPIRED}). */
     @ExceptionHandler(ExpiredJwtException.class)
     public ResponseEntity<ErrorResponse> handleExpiredJwtException(
             ExpiredJwtException ex, HttpServletRequest request) {
@@ -103,6 +118,7 @@ public class GlobalExceptionHandler {
                 "El token de sesión ha expirado. Por favor, inicia sesión nuevamente.", request, null);
     }
 
+    /** Mapea errores de firma o formato JWT a HTTP 401 ({@code INVALID_JWT}). */
     @ExceptionHandler(JwtException.class)
     public ResponseEntity<ErrorResponse> handleJwtException(
             JwtException ex, HttpServletRequest request) {
@@ -110,6 +126,7 @@ public class GlobalExceptionHandler {
                 "El token de autenticación proporcionado no es válido o fue alterado.", request, null);
     }
 
+    /** Registra fallos de comunicación con servicios externos y devuelve el estado propagado. */
     @ExceptionHandler(ExternalServiceException.class)
     public ResponseEntity<ErrorResponse> handleExternalServiceException(
             ExternalServiceException ex, HttpServletRequest request) {
@@ -118,6 +135,7 @@ public class GlobalExceptionHandler {
         return buildWithTrace(ex.getStatus(), ex.getErrorCode(), ex.getMessage(), request, null, traceId);
     }
 
+    /** Agrupa errores de Bean Validation (`@Valid`) por campo y responde HTTP 400 ({@code VALIDATION_ERROR}). */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationExceptions(
             MethodArgumentNotValidException ex, HttpServletRequest request) {
@@ -130,6 +148,7 @@ public class GlobalExceptionHandler {
                 "Error de validación en los campos de la petición", request, details);
     }
 
+    /** Mapea query params obligatorios ausentes a HTTP 400 ({@code MISSING_PARAMETER}). */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParam(
             MissingServletRequestParameterException ex, HttpServletRequest request) {
@@ -138,6 +157,7 @@ public class GlobalExceptionHandler {
                 "Falta el parámetro obligatorio '" + ex.getParameterName() + "'.", request, details);
     }
 
+    /** Mapea tipos incompatibles en path variables o parámetros a HTTP 400. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(
             MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
@@ -146,6 +166,7 @@ public class GlobalExceptionHandler {
                 "El parámetro '" + ex.getName() + "' tiene un formato inválido.", request, details);
     }
 
+    /** Mapea verbos HTTP no permitidos en una ruta a HTTP 405. */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
@@ -153,6 +174,7 @@ public class GlobalExceptionHandler {
                 "El método HTTP '" + ex.getMethod() + "' no está soportado en esta ruta.", request, null);
     }
 
+    /** Mapea rutas o recursos estáticos inexistentes a HTTP 404 ({@code ENDPOINT_NOT_FOUND}). */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFound(
             NoResourceFoundException ex, HttpServletRequest request) {
@@ -160,6 +182,7 @@ public class GlobalExceptionHandler {
                 "El recurso o endpoint solicitado no existe.", request, null);
     }
 
+    /** Traduce violaciones SQL de claves únicas o foráneas a HTTP 409 ({@code DATA_INTEGRITY_VIOLATION}). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException ex, HttpServletRequest request) {
@@ -169,6 +192,7 @@ public class GlobalExceptionHandler {
                 "La operación infringe una restricción de unicidad o integridad referencial.", request, null, traceId);
     }
 
+    /** Traduce conflictos de versión optimista (`@Version`) en escritura concurrente a HTTP 409. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleOptimisticLockingFailure(
             OptimisticLockingFailureException ex, HttpServletRequest request) {
@@ -179,28 +203,39 @@ public class GlobalExceptionHandler {
                 request, null, traceId);
     }
 
+    /** Mapea argumentos o estados inválidos lanzados desde servicios a HTTP 400 ({@code INVALID_REQUEST}). */
     @ExceptionHandler({ IllegalArgumentException.class, IllegalStateException.class })
     public ResponseEntity<ErrorResponse> handleIllegalStateAndArgumentException(
             RuntimeException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", ex.getMessage(), request, null);
     }
 
+    /** Mapea fallos de autenticación por usuario o contraseña incorrectos a HTTP 401. */
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentialsException(
             BadCredentialsException ex, HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", ex.getMessage(), request, null);
     }
 
+    /**
+     * Mapea rechazos de autorización RBAC/PBAC (`AccessDeniedException`) a HTTP 403
+     * registrando previamente el intento en el log de auditoría.
+     */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(
             AccessDeniedException ex, HttpServletRequest request) {
         String traceId = ApiResponse.resolveTraceId();
+        // Registrar evento ACCESS_DENIED antes de devolver 403 para trazabilidad de seguridad
         recordAccessDeniedAudit(request, traceId);
         return buildWithTrace(HttpStatus.FORBIDDEN, "ACCESS_DENIED",
                 "Acceso denegado: No posee los permisos necesarios para ejecutar esta acción.",
                 request, null, traceId);
     }
 
+    /**
+     * Persiste de forma segura un evento {@link AuditActionType#ACCESS_DENIED} cuando falla un control PBAC,
+     * evitando que errores de auditoría oculten el HTTP 403 original.
+     */
     private void recordAccessDeniedAudit(HttpServletRequest request, String traceId) {
         if (auditLogServiceProvider == null) {
             return;
@@ -210,6 +245,7 @@ public class GlobalExceptionHandler {
             if (auditLogService == null) {
                 return;
             }
+            // Extraer IP, User-Agent y endpoint real desde el resolver HTTP si está disponible
             AuditRequestMetadataResolver resolver = metadataResolverProvider != null
                     ? metadataResolverProvider.getIfAvailable()
                     : null;
@@ -235,6 +271,7 @@ public class GlobalExceptionHandler {
         }
     }
 
+    /** Mapea cuerpos JSON mal formados o enums desconocidos a HTTP 400 ({@code MALFORMED_JSON}). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
@@ -242,6 +279,7 @@ public class GlobalExceptionHandler {
                 "Formato de datos JSON inválido o valor de campo no reconocido.", request, null);
     }
 
+    /** Captura cualquier excepción no controlada restante y devuelve HTTP 500 con {@code traceId} de soporte. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex, HttpServletRequest request) {
         String traceId = ApiResponse.resolveTraceId();
@@ -252,6 +290,7 @@ public class GlobalExceptionHandler {
                 request, null, traceId);
     }
 
+    /** Atajo interno para construir un {@link ErrorResponse} resolviendo automáticamente el {@code traceId}. */
     private ResponseEntity<ErrorResponse> build(
             HttpStatus status,
             String errorCode,
@@ -261,6 +300,7 @@ public class GlobalExceptionHandler {
         return buildWithTrace(status, errorCode, message, request, details, ApiResponse.resolveTraceId());
     }
 
+    /** Ensambla la respuesta uniforme {@link ErrorResponse} incluyendo marca temporal UTC y código de traza. */
     private ResponseEntity<ErrorResponse> buildWithTrace(
             HttpStatus status,
             String errorCode,

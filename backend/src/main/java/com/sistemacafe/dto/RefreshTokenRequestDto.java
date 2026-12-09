@@ -8,6 +8,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada que transporta el Refresh Token para emitir un nuevo Access Token JWT.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

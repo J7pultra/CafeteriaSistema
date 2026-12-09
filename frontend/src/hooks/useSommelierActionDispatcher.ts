@@ -2,12 +2,21 @@ import { useNavigate } from 'react-router-dom'
 import { useCallback, useState } from 'react'
 import type { UIAction } from '../services/chatService'
 
+/**
+ * Pausa asíncrona ligera utilizada para secuenciar pasos de co-navegación y escritura simulada.
+ */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Finds an element by data-sommelier-id or id in DOM, retrying quickly if needed.
+ * Busca un elemento en el DOM por `[data-sommelier-id="<targetId>"]` o `#<targetId>`,
+ * reintentando en intervalos de 40ms hasta `maxWaitMs` para tolerar montajes diferidos tras navegación.
+ *
+ * @param targetId Identificador lógico del componente destino en la interfaz.
+ * @param maxWaitMs Tiempo máximo de espera antes de abortar la búsqueda (1000ms por defecto).
+ * @returns El `HTMLElement` localizado o `null` si no apareció dentro de la ventana de espera.
  */
 async function waitForElement(targetId: string, maxWaitMs = 1000): Promise<HTMLElement | null> {
+  // Paso 1: Sondear el DOM cada 40ms priorizando atributos semánticos data-sommelier-id sobre id nativo
   const startTime = Date.now()
   while (Date.now() - startTime < maxWaitMs) {
     const el =
@@ -19,6 +28,19 @@ async function waitForElement(targetId: string, maxWaitMs = 1000): Promise<HTMLE
   return null
 }
 
+/**
+ * Hook orquestador de co-navegación visual ejecutada por el Sommelier AI.
+ *
+ * Traduce el arreglo declarativo `UIAction[]` proveniente del backend MCP (SSE `ui_actions`
+ * o `metadata`) en secuencias ordenadas sobre el cliente React:
+ * - `NAVIGATE`: Cierra drawers abiertos y navega sin recargar si la ruta difiere de la actual.
+ * - `TYPE_AND_SEARCH`: Desplaza el cursor virtual, localiza el input controlado de React y
+ *   simula tecleo carácter a carácter usando el setter nativo de `HTMLInputElement`.
+ * - `HIGHLIGHT_ELEMENT`: Mueve el cursor, hace scroll suave y emite `sommelier:highlight`.
+ * - `ADD_TO_CART_VISUAL`, `OPEN_CART_DRAWER` y `CLOSE_CART_DRAWER`: Sincronizan `CartContext`.
+ *
+ * @returns `{ dispatchActions, isExecuting, statusMessage }` para controlar feedback en UI.
+ */
 export function useSommelierActionDispatcher() {
   const navigate = useNavigate()
   const [isExecuting, setIsExecuting] = useState(false)
@@ -26,12 +48,14 @@ export function useSommelierActionDispatcher() {
 
   const dispatchActions = useCallback(
     async (actions?: UIAction[]) => {
+      // Paso 1: Cortocircuitar si no existen acciones UI pendientes
       if (!actions || actions.length === 0) return
 
       setIsExecuting(true)
 
+      // Paso 2: Ejecutar secuencialmente cada acción respetando orden causal (ej. navegar antes de resaltar)
       for (const action of actions) {
-        // Reducir delays artificiales a máximo 50ms (0ms por defecto)
+        // Limitar retardos artificiales a un máximo de 50ms para mantener respuesta instantánea
         const delay = Math.min(action.delayMs ?? 0, 50)
         if (delay > 0) {
           await sleep(delay)
@@ -39,14 +63,14 @@ export function useSommelierActionDispatcher() {
 
         switch (action.type) {
           case 'NAVIGATE': {
-            // Cerrar automáticamente cualquier drawer o panel abierto (como el carrito) antes de navegar
+            // Paso 2.1: Cerrar automáticamente drawers superpuestos (p. ej. carrito) antes de cambiar de vista
             window.dispatchEvent(new CustomEvent('sommelier:close-cart'))
 
             if (action.route) {
               const currentPath = window.location.pathname.replace(/\/$/, '') || '/'
               const targetRoute = action.route.replace(/\/$/, '') || '/'
 
-              // Omitir navegación redundante si ya estamos en la ruta objetivo
+              // Paso 2.2: Evitar navegación redundante si ya estamos en la ruta destino (incluye alias '/' <-> '/store')
               const isSameRoute =
                 currentPath === targetRoute ||
                 ((currentPath === '/' || currentPath === '/store') &&
@@ -55,7 +79,7 @@ export function useSommelierActionDispatcher() {
               if (!isSameRoute) {
                 setStatusMessage(`Navegando a ${action.route}...`)
                 navigate(action.route)
-                // Breve yield de 50ms para montaje de componentes
+                // Paso 2.3: Breve pausa de 50ms para permitir el montaje del nuevo árbol de ruta
                 await sleep(50)
               }
             }
@@ -66,7 +90,7 @@ export function useSommelierActionDispatcher() {
             const targetId = action.targetId || 'catalog-search-input'
             setStatusMessage('Sommelier AI está buscando...')
 
-            // Notificar al cursor virtual hacia dónde desplazarse
+            // Paso 2.4: Posicionar cursor virtual y notificar inicio de escritura asistida
             window.dispatchEvent(
               new CustomEvent('sommelier:cursor-move', {
                 detail: { targetId, label: 'Sommelier AI ✨' },
@@ -79,6 +103,7 @@ export function useSommelierActionDispatcher() {
               })
             )
 
+            // Paso 2.5: Esperar a que el input esté montado y usar el setter nativo del prototipo para compatibilidad con React
             const inputEl = (await waitForElement(targetId)) as HTMLInputElement | null
             if (inputEl) {
               inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -90,16 +115,15 @@ export function useSommelierActionDispatcher() {
                 'value'
               )?.set
 
-              // Typing ultra-fluido a 15ms por carácter sin bloquear el hilo principal
+              // Paso 2.6: Inyectar caracteres progresivamente cada 15ms emitiendo solo 'input' para evitar doble render
               for (let i = 0; i <= textToType.length; i++) {
                 const partial = textToType.slice(0, i)
                 nativeInputValueSetter?.call(inputEl, partial)
-                // Despacha ÚNICAMENTE 'input' para evitar dobles re-renders por carácter
                 inputEl.dispatchEvent(new Event('input', { bubbles: true }))
                 await sleep(15)
               }
 
-              // Evento change final una sola vez al culminar el tipeo
+              // Paso 2.7: Emitir evento 'change' final una única vez al completar la cadena
               inputEl.dispatchEvent(new Event('change', { bubbles: true }))
             }
 
@@ -113,19 +137,36 @@ export function useSommelierActionDispatcher() {
 
           case 'HIGHLIGHT_ELEMENT': {
             if (action.targetId) {
-              // Mover cursor virtual al elemento antes de resaltar
+              // Paso 2.8: Si la acción transporta un producto creado/actualizado/desactivado,
+              // sincroniza el catálogo en tiempo real antes de localizar y enfocar la fila DOM
+              if (action.product) {
+                await waitForElement('catalog-search-input', 1200)
+                window.dispatchEvent(
+                  new CustomEvent('sommelier:catalog-updated', {
+                    detail: {
+                      product: action.product,
+                      targetId: action.targetId,
+                      badgeText: action.badgeText,
+                      durationMs: action.durationMs,
+                    },
+                  })
+                )
+                await sleep(45)
+              }
+
+              // Paso 2.9: Esperar montaje del nodo, desplazar vista suavemente y mover el cursor virtual
+              const targetEl = await waitForElement(action.targetId, 1600)
+              if (targetEl && action.scrollIntoView !== false && typeof targetEl.scrollIntoView === 'function') {
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }
+
               window.dispatchEvent(
                 new CustomEvent('sommelier:cursor-move', {
                   detail: { targetId: action.targetId, label: 'Sommelier AI ✨' },
                 })
               )
 
-              const targetEl = await waitForElement(action.targetId)
-              if (targetEl && action.scrollIntoView !== false) {
-                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
-              }
-
-              // Broadcast highlight event para el seguimiento de 60 FPS en SommelierHighlighter
+              // Paso 2.10: Emitir evento de resaltado para el overlay de 60 FPS (SommelierHighlighter)
               window.dispatchEvent(
                 new CustomEvent('sommelier:highlight', {
                   detail: {
@@ -141,6 +182,7 @@ export function useSommelierActionDispatcher() {
           }
 
           case 'ADD_TO_CART_VISUAL': {
+            // Paso 2.10: Sincronizar agregado al carrito desde el asistente hacia CartContext
             window.dispatchEvent(
               new CustomEvent('sommelier:add-to-cart', {
                 detail: {
@@ -152,17 +194,20 @@ export function useSommelierActionDispatcher() {
           }
 
           case 'OPEN_CART_DRAWER': {
+            // Paso 2.11: Abrir el drawer lateral del carrito
             window.dispatchEvent(new CustomEvent('sommelier:open-cart'))
             break
           }
 
           case 'CLOSE_CART_DRAWER': {
+            // Paso 2.12: Cerrar el drawer lateral del carrito
             window.dispatchEvent(new CustomEvent('sommelier:close-cart'))
             break
           }
         }
       }
 
+      // Paso 3: Liberar estado de ejecución al concluir toda la cola de acciones
       setIsExecuting(false)
       setStatusMessage(null)
     },

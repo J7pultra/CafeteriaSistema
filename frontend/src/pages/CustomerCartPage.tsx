@@ -24,6 +24,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner'
 import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../utils/imageFallback'
 import type { Customer, CustomerTier, PaymentMethod, Order } from '../types'
 
+/** Tabla de porcentajes de descuento aplicados automáticamente según nivel de fidelización. */
 const TIER_DISCOUNTS: Record<CustomerTier, number> = {
   BRONZE: 0.0,
   SILVER: 0.05,
@@ -31,6 +32,10 @@ const TIER_DISCOUNTS: Record<CustomerTier, number> = {
   PLATINUM: 0.15,
 }
 
+/**
+ * Página de revisión de carrito, cálculo de descuentos/IVA y checkout (`/carritocliente`).
+ * Soporta tanto flujo de cliente autenticado (`/customers/me` -> `/orders`) como checkout de invitado (`/orders/checkout`).
+ */
 export const CustomerCartPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth()
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart()
@@ -98,6 +103,7 @@ export const CustomerCartPage: React.FC = () => {
   const grandTotal = taxableAmount + taxAmount
   const pointsToEarn = Math.floor(grandTotal)
 
+  /** Valida datos de facturación y envía la orden al backend limpiando el carrito tras confirmar. */
   const handleConfirmOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     if (cart.length === 0) return

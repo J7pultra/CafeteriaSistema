@@ -13,6 +13,9 @@ import lombok.Setter;
 
 import java.util.Set;
 
+/**
+ * DTO de entrada para auto-registro de nuevos usuarios en la plataforma.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

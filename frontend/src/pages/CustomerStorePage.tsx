@@ -29,6 +29,7 @@ const TIER_DISCOUNTS: Record<CustomerTier, number> = {
   PLATINUM: 0.15,
 }
 
+/** Opciones de filtro por categoría mostradas sobre el menú público en tienda. */
 const CATEGORY_FILTER_OPTIONS: { value: ProductCategory | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Todas las Categorías' },
   { value: 'HOT_BEVERAGES', label: 'Bebidas Calientes' },
@@ -39,6 +40,10 @@ const CATEGORY_FILTER_OPTIONS: { value: ProductCategory | 'ALL'; label: string }
   { value: 'OTHER', label: 'Otros' },
 ]
 
+/**
+ * Escaparate público de productos y tienda en línea para clientes (`/store`).
+ * Integra filtros por búsqueda/categoría, descuentos por nivel de lealtad y animación visual de vuelo al carrito.
+ */
 export const CustomerStorePage: React.FC = () => {
   const { user } = useAuth()
   const {
@@ -58,12 +63,14 @@ export const CustomerStorePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [cartBumpActive, setCartBumpActive] = useState(false)
   const [justAddedMap, setJustAddedMap] = useState<Record<number, number>>({})
+  const [settledIds, setSettledIds] = useState<Record<number, boolean>>({})
 
   useEffect(() => {
     if (lastAddedAt > 0) {
       setCartBumpActive(true)
       const addedId = lastAddedProductId
       if (addedId) {
+        setSettledIds((prev) => (prev[addedId] ? prev : { ...prev, [addedId]: true }))
         setJustAddedMap((prev) => ({ ...prev, [addedId]: lastAddedAt }))
       }
       const timer = window.setTimeout(() => {
@@ -81,6 +88,7 @@ export const CustomerStorePage: React.FC = () => {
     }
   }, [lastAddedAt, lastAddedProductId])
 
+  /** Dispara la partícula visual hacia el carrito y añade una unidad del producto seleccionado. */
   const handleAnimatedAdd = (p: Product, e: React.MouseEvent<HTMLElement>) => {
     triggerFlyToCart(e.currentTarget, p.imageUrl, p.name)
     addToCart(p, 1)
@@ -309,20 +317,21 @@ export const CustomerStorePage: React.FC = () => {
             const flashKey = justAddedMap[p.id]
             const isRecentlyAdded = Boolean(flashKey)
             const staggerClass = `stagger-${Math.min(idx + 1, 12)}`
+            const hasSettled = Boolean(settledIds[p.id] || inCart)
             const thumb = p.imageUrl || DEFAULT_COFFEE_THUMB
 
             return (
-              <div key={p.id} className={`animate-stagger ${staggerClass}`} style={{ height: '100%' }}>
-                <div
-                  id={`product-card-${p.id}`}
-                  data-sommelier-id={`product-card-${p.id}`}
-                  className={`card product-card-interactive ${isRecentlyAdded ? 'card-added-flash' : ''}`}
-                  style={{
-                    opacity: 1,
-                    border: inCart ? '1px solid var(--accent-gold)' : '1px solid var(--border-color)',
-                    backgroundColor: 'var(--bg-card)',
-                  }}
-                >
+              <div
+                key={p.id}
+                id={`product-card-${p.id}`}
+                data-sommelier-id={`product-card-${p.id}`}
+                className={`card ${isRecentlyAdded ? 'card-added-flash' : hasSettled ? '' : `animate-stagger ${staggerClass}`} product-card-interactive`}
+                style={{
+                  opacity: 1,
+                  border: inCart ? '1px solid var(--accent-gold)' : '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-card)',
+                }}
+              >
                 {flashKey && (
                   <span key={flashKey} className="floating-plus-one">
                     +1 Al carrito
@@ -471,7 +480,6 @@ export const CustomerStorePage: React.FC = () => {
                       {isOutOfStock ? 'Sin Stock' : 'Agregar'}
                     </button>
                   )}
-                </div>
                 </div>
               </div>
             )

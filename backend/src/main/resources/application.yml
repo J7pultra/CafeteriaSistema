@@ -1,14 +1,30 @@
+# ==============================================================================
+# Rol arquitectónico: Configuración base y transversal del backend empresarial
+# (`coffee-enterprise-backend`), compartida por todos los perfiles de Spring Boot.
+# Define el puerto HTTP, perfil activo por defecto, pool PostgreSQL/HikariCP,
+# optimizaciones JPA/Hibernate, serialización paginada, conectividad y caché
+# distribuida en Redis, trazas de logging, parámetros JWT y credenciales semilla.
+# ==============================================================================
+
 server:
+  # Puerto HTTP expuesto por el servidor embebido Tomcat (mapeado en Docker al 8088).
   port: 8080
   servlet:
+    # Raíz de contexto HTTP; todos los controladores parten desde `/`.
     context-path: /
 
 spring:
   application:
+    # Nombre lógico del microservicio usado en métricas, trazas y metadatos Spring.
     name: coffee-enterprise-backend
   profiles:
+    # Perfil activo por defecto para ejecución local sin variables externas;
+    # en contenedores se sobrescribe con `SPRING_PROFILES_ACTIVE=prod`.
     active: dev
 
+  # ----------------------------------------------------------------------------
+  # Persistencia relacional (PostgreSQL) y pool de conexiones HikariCP
+  # ----------------------------------------------------------------------------
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sistemacafe}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
@@ -16,15 +32,27 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: CoffeeEnterpriseHikariPool
+      # Límite de conexiones simultáneas para balancear concurrencia y carga en DB.
       maximum-pool-size: 20
+      # Conexiones precalentadas en espera para absorber picos sin latencia de handshake.
       minimum-idle: 5
+      # Tiempo máximo (5 min) que una conexión inactiva sobrevive sobre `minimum-idle`.
       idle-timeout: 300000
+      # Vida máxima (20 min) antes de reciclar la conexión y evitar sockets obsoletos.
       max-lifetime: 1200000
+      # Espera máxima (20 s) al solicitar conexión del pool antes de lanzar excepción.
       connection-timeout: 20000
+      # Umbral (60 s) para emitir alerta si un hilo retiene una conexión sin cerrarla.
       leak-detection-threshold: 60000
+      # Timeout (5 s) para validar salud de la conexión antes de entregarla.
       validation-timeout: 5000
 
+  # ----------------------------------------------------------------------------
+  # Motor ORM JPA / Hibernate
+  # ----------------------------------------------------------------------------
   jpa:
+    # Deshabilitado explícitamente para evitar consultas perezosas (Lazy) en la capa
+    # web/serialización, forzando carga controlada dentro de transacciones `@Transactional`.
     open-in-view: false
     hibernate:
       ddl-auto: update
@@ -33,46 +61,75 @@ spring:
       hibernate:
         format_sql: true
         jdbc:
+          # Agrupa inserciones y actualizaciones en lotes de 25 sentencias JDBC.
           batch_size: 25
+        # Reordena INSERT/UPDATE por entidad para maximizar el aprovechamiento del batch.
         order_inserts: true
         order_updates: true
 
+  # ----------------------------------------------------------------------------
+  # Paginación Web y Conectividad Redis (Lettuce)
+  # ----------------------------------------------------------------------------
   data:
     web:
       pageable:
+        # Serializa instancias `Page` mediante estructura estable compatible con DTOs.
         serialization-mode: via-dto
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Timeout de comando Redis (3 s) para fallar rápido y degradar a DB si aplica.
       timeout: 3000ms
       lettuce:
         pool:
+          # Pool de conexiones reactivo/síncrono Lettuce hacia Redis.
           max-active: 16
           max-idle: 8
           min-idle: 2
           max-wait: 2000ms
+
+  # ----------------------------------------------------------------------------
+  # Caché distribuida Spring Cache respaldada por Redis
+  # Nota: `RedisConfig` define TTL granulares por región (`product_detail`: 30m,
+  # `products`: 15m, `low_stock_products`: 5m, `dashboard_metrics`: 5m,
+  # `coffee_skills`: 60m) usando 10 min como configuración por defecto.
+  # ----------------------------------------------------------------------------
   cache:
     type: redis
     redis:
+      # TTL base por defecto (10 min = 600000 ms) para entradas cacheadas.
       time-to-live: 600000ms
+      # Evita almacenar resultados `null` en Redis para no enmascarar recursos creados luego.
       cache-null-values: false
 
+# ------------------------------------------------------------------------------
+# Niveles de trazabilidad y observabilidad en logs
+# ------------------------------------------------------------------------------
 logging:
   level:
     root: INFO
+    # Habilita diagnóstico detallado únicamente en paquetes propios de la aplicación.
     com.sistemacafe: DEBUG
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql: WARN
 
+# ------------------------------------------------------------------------------
+# Seguridad JWT (HS256) y Bootstrap de Administrador Inicial (`DataInitializer`)
+# ------------------------------------------------------------------------------
 jwt:
+  # Clave secreta HMAC-SHA256 (hexadecimal o Base64). En producción debe inyectarse
+  # obligatoriamente mediante la variable de entorno `JWT_SECRET` y compartirse con `mcp-client`.
   secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  # Vigencia del token de acceso: 24 horas (86400000 ms).
   expiration-ms: 86400000
+  # Vigencia del refresh token: 7 días (604800000 ms).
   refresh-expiration-ms: 604800000
 
 app:
   security:
     admin:
+      # Credenciales semilla consumidas por `DataInitializer` solo si el usuario no existe.
       username: ${ADMIN_USERNAME:admin}
       email: ${ADMIN_EMAIL:admin@sistemacafe.com}
       password: ${ADMIN_PASSWORD:admin123}

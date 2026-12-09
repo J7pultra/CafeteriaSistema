@@ -9,6 +9,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * DTO de proyección ejecutiva con unidades vendidas e ingresos generados por producto destacado.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

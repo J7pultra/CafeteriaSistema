@@ -9,6 +9,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * DTO de salida que representa una línea individual dentro de un pedido confirmado o entregado.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

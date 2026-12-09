@@ -1,6 +1,7 @@
 import api, { unwrapPagedResponse } from './api'
 import type { ApiResponse, AuditActionType, AuditLogEntry, PagedResponse } from '../types'
 
+/** Filtros soportados para consultar la bitácora inmutable de auditoría. */
 export interface AuditLogSearchParams {
   actorUsername?: string
   actionType?: AuditActionType | ''
@@ -12,7 +13,11 @@ export interface AuditLogSearchParams {
   size?: number
 }
 
+/**
+ * Servicio HTTP para consulta multicriterio de eventos de auditoría y trazas IA/PBAC.
+ */
 export const auditService = {
+  /** Obtiene una página de registros de auditoría filtrando por actor, acción, entidad o fechas UTC. */
   async searchAuditLogs(params: AuditLogSearchParams = {}): Promise<PagedResponse<AuditLogEntry>> {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,

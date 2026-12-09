@@ -3,7 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Coffee, Lock, User, Mail, ArrowRight, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Alert from '../components/common/Alert'
+import { getDefaultRouteForRoles, isOperationalStaff } from '../utils/roleRouting'
 
+/**
+ * Página de inicio de sesión y auto-registro de clientes (`/login`).
+ * Soporta redirección segura post-login según el rol (`ADMIN` -> `/dashboard`,
+ * `BARISTA` -> `/orders`, `CUSTOMER` -> `redirectTarget` o `/store`) y accesos demo rápidos.
+ */
 export const LoginPage: React.FC = () => {
   const [searchParams] = useSearchParams()
   const redirectTarget = searchParams.get('redirect')
@@ -17,8 +23,10 @@ export const LoginPage: React.FC = () => {
   const { login, register } = useAuth()
   const navigate = useNavigate()
 
+  // Restringe redirecciones post-autenticación a rutas internas relativas (evita Open Redirect)
   const safeRedirect = redirectTarget && redirectTarget.startsWith('/') ? redirectTarget : null
 
+  /** Ejecuta autenticación o registro de cliente y navega al módulo correspondiente por rol. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -44,10 +52,8 @@ export const LoginPage: React.FC = () => {
       } else {
         const res = await login({ username, password })
         const roles = res?.roles || []
-        if (roles.includes('ROLE_ADMIN')) {
-          navigate('/dashboard')
-        } else if (roles.includes('ROLE_BARISTA')) {
-          navigate('/orders')
+        if (isOperationalStaff(roles)) {
+          navigate(getDefaultRouteForRoles(roles))
         } else {
           navigate(safeRedirect || '/store')
         }
@@ -64,6 +70,7 @@ export const LoginPage: React.FC = () => {
     }
   }
 
+  /** Autocompleta credenciales de demostración desde los botones de acceso rápido. */
   const handleQuickLogin = (u: string, p: string) => {
     setIsRegister(false)
     setUsername(u)

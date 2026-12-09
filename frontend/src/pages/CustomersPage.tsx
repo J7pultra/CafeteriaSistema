@@ -7,6 +7,10 @@ import LoadingSpinner from '../components/common/LoadingSpinner'
 import Alert from '../components/common/Alert'
 import type { Customer, CustomerTier, CustomerRequest } from '../types'
 
+/**
+ * Página de gestión de clientes y programa de fidelización (`CustomersPage`).
+ * Permite listar, buscar por nombre/correo, filtrar por nivel de lealtad y crear nuevos clientes.
+ */
 export const CustomersPage: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [loading, setLoading] = useState<boolean>(true)
@@ -15,7 +19,7 @@ export const CustomersPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
-  // Modal
+  // Estado de visibilidad del modal de alta manual
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [formData, setFormData] = useState<CustomerRequest>({
     firstName: '',
@@ -25,6 +29,7 @@ export const CustomersPage: React.FC = () => {
     tier: 'BRONZE',
   })
 
+  /** Carga la nómina de clientes activos desde `/customers`. */
   const loadCustomers = async () => {
     setLoading(true)
     setError(null)
@@ -45,6 +50,7 @@ export const CustomersPage: React.FC = () => {
     loadCustomers()
   }, [])
 
+  /** Registra un nuevo cliente manualmente y lo antepone al listado visible. */
   const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -91,7 +97,7 @@ export const CustomersPage: React.FC = () => {
       {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
       {success && <Alert type="success" message={success} onClose={() => setSuccess(null)} />}
 
-      {/* Filter and Search */}
+      {/* Barra de búsqueda y filtro por nivel de lealtad */}
       <div
         style={{
           display: 'flex',

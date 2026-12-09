@@ -18,6 +18,7 @@ import productService from '../services/productService'
 import useCountUp from '../hooks/useCountUp'
 import type { DashboardMetrics, Product, CustomerTier } from '../types'
 
+/** Mapa de nombres legibles en español para agrupar ventas por categoría (claves bilingües). */
 const CATEGORY_NAMES: Record<string, string> = {
   BEBIDAS_CALIENTES: 'Bebidas Calientes',
   HOT_BEVERAGES: 'Bebidas Calientes',
@@ -32,6 +33,11 @@ const CATEGORY_NAMES: Record<string, string> = {
   OTHER: 'Otros',
 }
 
+/**
+ * Panel ejecutivo de operaciones (`DashboardPage`).
+ * Consolida métricas financieras/operativas (`/dashboard/metrics`), alertas de inventario
+ * crítico (`/products/low-stock`), distribución de lealtad por nivel y contadores animados.
+ */
 export const DashboardPage: React.FC = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
   const [lowStockProducts, setLowStockProducts] = useState<Product[]>([])
@@ -39,6 +45,7 @@ export const DashboardPage: React.FC = () => {
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
 
+  /** Carga métricas ejecutivas y productos en alerta de stock bajo con respaldo seguro en cero. */
   const loadData = async (isManual = false) => {
     if (isManual) setRefreshing(true)
     setError(null)
@@ -128,7 +135,7 @@ export const DashboardPage: React.FC = () => {
         />
       )}
 
-      {/* KPI Cards Grid: 4 columns responsive */}
+      {/* Cuadrícula responsiva de 4 tarjetas KPI principales */}
       <div className="stats-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Ingresos Totales"
@@ -167,9 +174,9 @@ export const DashboardPage: React.FC = () => {
         />
       </div>
 
-      {/* Analytics Breakdown Grid */}
+      {/* Paneles analíticos de ventas por categoría y distribución de clientes */}
       <div className="dashboard-grid">
-        {/* Sales by Cafeteria Category */}
+        {/* Desglose de ingresos por categoría de cafetería */}
         <div className="card animate-stagger stagger-5">
           <div className="card-title">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

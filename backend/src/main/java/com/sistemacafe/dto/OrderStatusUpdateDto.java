@@ -9,6 +9,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada para solicitar una transición de estado en una orden existente.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

@@ -1,3 +1,8 @@
+// ============================================================================
+// Rol arquitectónico: Enumeración de dominio que modela la máquina de estados
+// de una orden (`PENDIENTE -> CONFIRMADO -> EN_PREPARACION -> LISTO -> ENTREGADO`
+// o `CANCELADO`), con normalización Jackson bilingüe para retrocompatibilidad.
+// ============================================================================
 package com.sistemacafe.domain.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -5,6 +10,13 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import java.util.Locale;
 
+/**
+ * Estados posibles en el ciclo de vida operativo de una orden de cafetería.
+ * <p>
+ * Incluye constantes canónicas en español para la operación actual y alias históricos
+ * en inglés para mantener compatibilidad con registros existentes y clientes externos.
+ * Las transiciones válidas se validan en la capa de servicio ({@code OrderServiceImpl}).
+ */
 public enum OrderStatus {
     PENDIENTE,
     CONFIRMADO,
@@ -22,6 +34,15 @@ public enum OrderStatus {
     DELIVERED,
     CANCELLED;
 
+    /**
+     * Deserializa un texto entrante hacia la constante {@link OrderStatus} canónica correspondiente.
+     * <p>
+     * Normaliza espacios, tildes y mayúsculas, aceptando sinónimos en español e inglés.
+     * Si el valor es nulo, vacío o desconocido, retorna {@link #PENDIENTE} como estado seguro.
+     *
+     * @param value representación textual recibida en el payload JSON o parámetro HTTP
+     * @return estado canónico equivalente o {@link #PENDIENTE} por defecto
+     */
     @JsonCreator
     public static OrderStatus fromString(String value) {
         if (value == null || value.isBlank()) {
@@ -48,6 +69,13 @@ public enum OrderStatus {
         };
     }
 
+    /**
+     * Serializa el estado hacia su etiqueta canónica en español para la API REST.
+     * <p>
+     * Consolida cualquier alias histórico en inglés a su estado equivalente vigente.
+     *
+     * @return nombre canónico del estado de orden en español
+     */
     @JsonValue
     public String toValue() {
         return switch (this) {

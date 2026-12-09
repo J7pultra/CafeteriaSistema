@@ -10,18 +10,34 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * HERRAMIENTAS MCP DE CONOCIMIENTO DEL NEGOCIO Y ESTRUCTURA ORGANIZACIONAL
- * Provee información pública oficial de Sistema Café y organigrama filtrado por rol de acceso.
+ * Servicio de herramientas MCP de conocimiento corporativo y estructura organizacional.
+ *
+ * <p>Expone 2 herramientas anotadas con {@code @Tool}:</p>
+ * <ul>
+ *   <li>{@code consultar_info_negocio}: base de conocimiento institucional verificada (historia,
+ *       sucursales, horarios, pagos, políticas, lealtad y contacto) filtrable por tema.</li>
+ *   <li>{@code consultar_estructura_organizacional}: implementa control de visibilidad por rol
+ *       (principio de mínimo privilegio entre {@code ADMIN}, {@code BARISTA} y {@code CUSTOMER}).</li>
+ * </ul>
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BusinessOrganizationTools {
 
+    /** Cliente HTTP hacia el backend usado en consultas {@code ADMIN} para listar baristas registrados. */
     private final BackendApiClient backendClient;
 
     /**
-     * Tool 26: Consultar información pública estructurada del negocio Sistema Café.
+     * Contrato {@code @Tool("consultar_info_negocio")}: entrega información pública verificada
+     * de Sistema Café segmentada por palabra clave de tema o como catálogo completo.
+     *
+     * <p>Opera sin llamadas de red externas (latencia determinística) evitando alucinaciones del LLM
+     * sobre direcciones, horarios, tasas de IVA, reglas de cancelación o canales de soporte.</p>
+     *
+     * @param tema tema específico opcional ({@code historia}, {@code sucursales}, {@code horarios},
+     *             {@code pagos}, {@code politicas}, {@code lealtad}, {@code contacto} o {@code general})
+     * @return mapa con {@code temaConsultado} y {@code contenido} estructurado según el filtro
      */
     @Tool(
         name = "consultar_info_negocio",
@@ -30,8 +46,10 @@ public class BusinessOrganizationTools {
     public Map<String, Object> consultarInfoNegocio(
             @ToolParam(description = "Tema específico opcional: historia, sucursales, horarios, pagos, politicas, lealtad, contacto o general", required = false) String tema) {
 
+        // Normaliza el filtro temático a minúsculas; por defecto retorna el compendio general
         String topic = tema != null ? tema.trim().toLowerCase(Locale.ROOT) : "general";
 
+        // Base factual estructurada y verificada de la operación de Sistema Café
         Map<String, Object> catalog = new LinkedHashMap<>();
         catalog.put("empresa", Map.of(
                 "nombre", "Sistema Café",
@@ -79,6 +97,7 @@ public class BusinessOrganizationTools {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("temaConsultado", topic.isBlank() ? "general" : topic);
 
+        // Enrutamiento por coincidencia semántica parcial para responder solo la sección solicitada
         if (topic.contains("hist") || topic.contains("empres") || topic.contains("quienes")) {
             result.put("contenido", catalog.get("empresa"));
         } else if (topic.contains("sucur") || topic.contains("horar") || topic.contains("ubic") || topic.contains("direc")) {
@@ -99,7 +118,17 @@ public class BusinessOrganizationTools {
     }
 
     /**
-     * Tool 27: Consultar estructura organizacional filtrada estrictamente por rol.
+     * Contrato {@code @Tool("consultar_estructura_organizacional")}: devuelve el organigrama
+     * y canales de atención aplicando segregación estricta por rol (fail-closed hacia {@code CUSTOMER}):
+     * <ul>
+     *   <li>{@code ADMIN}: organigrama directivo/técnico completo más nómina en vivo de baristas
+     *       consultada vía {@code GET /api/v1/users/baristas}.</li>
+     *   <li>{@code BARISTA}: estructura operativa de turnos y soporte interno sin cuentas administrativas.</li>
+     *   <li>{@code CUSTOMER} (o cualquier rol nulo/no reconocido): únicamente canales públicos de atención.</li>
+     * </ul>
+     *
+     * @param rolUsuario rol del solicitante propagado desde el contexto autenticado ({@code CUSTOMER}, {@code BARISTA} o {@code ADMIN})
+     * @return mapa estructurado acorde al nivel de acceso autorizado
      */
     @Tool(
         name = "consultar_estructura_organizacional",
@@ -108,8 +137,10 @@ public class BusinessOrganizationTools {
     public Map<String, Object> consultarEstructuraOrganizacional(
             @ToolParam(description = "Rol del usuario que realiza la consulta (CUSTOMER, BARISTA o ADMIN)") String rolUsuario) {
 
+        // Postura fail-closed: cualquier valor nulo o desconocido recae al nivel mínimo CUSTOMER
         String normRole = rolUsuario != null ? rolUsuario.trim().toUpperCase(Locale.ROOT) : "CUSTOMER";
 
+        // Rama ADMIN: expone organigrama completo y consulta en tiempo real los baristas en el backend
         if (normRole.contains("ADMIN")) {
             List<Map<String, Object>> activeBaristas = backendClient.getBaristas().stream()
                     .map(b -> {
@@ -150,6 +181,7 @@ public class BusinessOrganizationTools {
             return adminView;
         }
 
+        // Rama BARISTA: expone únicamente estructura operativa de tienda sin cuentas ni datos administrativos
         if (normRole.contains("BARISTA")) {
             Map<String, Object> baristaView = new LinkedHashMap<>();
             baristaView.put("nivelAcceso", "BARISTA");
@@ -174,6 +206,7 @@ public class BusinessOrganizationTools {
             return baristaView;
         }
 
+        // Rama pública CUSTOMER: protege la privacidad organizacional exponiendo solo canales de soporte
         Map<String, Object> publicView = new LinkedHashMap<>();
         publicView.put("nivelAcceso", "CUSTOMER");
         publicView.put("canalesAtencion", List.of(

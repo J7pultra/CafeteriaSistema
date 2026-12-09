@@ -10,6 +10,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO de entrada utilizado por el Administrador para registrar nuevas cuentas de personal Barista.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

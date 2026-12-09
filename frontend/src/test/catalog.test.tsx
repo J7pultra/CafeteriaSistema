@@ -1,5 +1,8 @@
+/**
+ * Pruebas de renderizado, búsqueda y gestión administrativa del catálogo en `CatalogPage`.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
 import CatalogPage from '../pages/CatalogPage'
@@ -129,5 +132,51 @@ describe('CatalogPage Component', () => {
     await waitFor(() => {
       expect(screen.queryByText(/Reabastecer: Café Cappuccino Tradicional/i)).not.toBeInTheDocument()
     })
+  })
+
+  it('inserts and highlights newly created products live via sommelier:catalog-updated without page reload', async () => {
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <CatalogPage />
+        </MemoryRouter>
+      </AuthProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('BEB-COL-MED')).toBeInTheDocument()
+    })
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('sommelier:catalog-updated', {
+          detail: {
+            targetId: 'product-card-99',
+            badgeText: '¡Nuevo producto creado!',
+            durationMs: 4500,
+            product: {
+              id: 99,
+              sku: 'PRD-BOTELL-9901',
+              name: 'Botella de agua',
+              category: 'COLD_BEVERAGES',
+              unitPrice: 0.5,
+              price: 0.5,
+              stockQuantity: 10,
+              active: true,
+            },
+          },
+        })
+      )
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Botella de agua')).toBeInTheDocument()
+      expect(screen.getByText('PRD-BOTELL-9901')).toBeInTheDocument()
+      expect(screen.getByText('¡Nuevo producto creado!')).toBeInTheDocument()
+    })
+
+    const newRow = document.getElementById('product-card-99')
+    expect(newRow).not.toBeNull()
+    expect(newRow?.className).toContain('catalog-row-highlight')
   })
 })

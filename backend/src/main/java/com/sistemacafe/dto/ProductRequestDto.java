@@ -16,6 +16,10 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * DTO de entrada para la creación o actualización de productos del catálogo de cafetería.
+ * Valida reglas de negocio mínimas (nombre, categoría, precio y stock) y soporta el alias {@code price}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -43,12 +47,22 @@ public class ProductRequestDto {
     @Schema(example = "3.50", description = "Precio de venta unitario en USD")
     private BigDecimal unitPrice;
 
+    /**
+     * Alias setter para aceptar el campo {@code price} en payloads externos cuando {@code unitPrice} no viene informado.
+     *
+     * @param price precio unitario alternativo.
+     */
     public void setPrice(BigDecimal price) {
         if (this.unitPrice == null && price != null) {
             this.unitPrice = price;
         }
     }
 
+    /**
+     * Expone el precio unitario bajo el alias {@code price} para mappers o serializadores legacy.
+     *
+     * @return precio unitario actual del DTO.
+     */
     public BigDecimal getPrice() {
         return this.unitPrice;
     }

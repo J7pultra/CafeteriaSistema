@@ -1,6 +1,9 @@
 import React from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
+/**
+ * Propiedades de configuración para la tarjeta de métrica {@link StatCard}.
+ */
 interface StatCardProps {
   title: string
   value: string | number
@@ -14,6 +17,10 @@ interface StatCardProps {
   }
 }
 
+/**
+ * Tarjeta KPI del dashboard administrativo con soporte para ícono decorativo,
+ * animación escalonada de entrada y badge opcional de tendencia porcentual.
+ */
 export const StatCard: React.FC<StatCardProps> = ({
   title,
   value,
@@ -28,6 +35,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       className={`stat-card ${staggerClass ? `animate-stagger ${staggerClass}` : ''}`}
       data-testid="stat-card"
     >
+      {/* Cabecera KPI: título de la métrica e ícono contextual */}
       <div className="stat-header">
         <span className="stat-title">{title}</span>
         {icon && (
@@ -36,9 +44,13 @@ export const StatCard: React.FC<StatCardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Valor numérico principal: key reactiva la animación CSS cuando cambia la cifra */}
       <div key={String(value)} className="stat-value stat-value-animate">
         {value}
       </div>
+
+      {/* Pie informativo: subtítulo descriptivo e indicador direccional de tendencia */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {subtitle && <div className="stat-subtitle">{subtitle}</div>}
         {trend && (

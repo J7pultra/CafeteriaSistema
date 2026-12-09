@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Plus, Search, Filter, Package, AlertCircle, Coffee, Trash2 } from 'lucide-react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Plus, Search, Filter, Package, AlertCircle, Coffee, Trash2, Sparkles } from 'lucide-react'
 import productService from '../services/productService'
 import { CategoryBadge } from '../components/common/Badge'
 import Modal from '../components/common/Modal'
@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { DEFAULT_COFFEE_THUMB, handleProductImageError } from '../utils/imageFallback'
 import type { Product, ProductCategory, ProductRequest } from '../types'
 
+/** Opciones canónicas de categoría disponibles al registrar productos en catálogo. */
 const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
   { value: 'HOT_BEVERAGES', label: 'Bebidas Calientes' },
   { value: 'COLD_BEVERAGES', label: 'Bebidas Frías' },
@@ -18,6 +19,10 @@ const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
   { value: 'OTHER', label: 'Otros' },
 ]
 
+/**
+ * Página administrativa y operativa de gestión de catálogo e inventario (`/catalog`).
+ * Permite buscar, filtrar por categoría, ajustar existencias (`ADD`), crear productos y desactivarlos (solo Admin).
+ */
 export const CatalogPage: React.FC = () => {
   const { hasRole } = useAuth()
   const isAdmin = hasRole('ROLE_ADMIN')
@@ -29,13 +34,13 @@ export const CatalogPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
-  // Modal states
+  // Estados de control de modales (alta de producto y ajuste rápido de stock)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isStockOpen, setIsStockOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [stockToAdd, setStockToAdd] = useState<number>(10)
 
-  // New product form
+  // Valores iniciales del formulario de creación de productos
   const [formData, setFormData] = useState<ProductRequest>({
     sku: '',
     name: '',
@@ -48,24 +53,131 @@ export const CatalogPage: React.FC = () => {
     active: true,
   })
 
-  const loadProducts = async () => {
-    setLoading(true)
-    setError(null)
+  // Mapa de filas resaltadas con borde café claro tras creación o actualización por co-navegación
+  const [highlightedRows, setHighlightedRows] = useState<Record<number, { key: number; badge: string }>>({})
+  const highlightTimersRef = useRef<Record<number, number>>({})
+
+  /** Registra temporalmente el resaltado visual animado sobre un producto específico. */
+  const triggerRowHighlight = useCallback((productId: number, badge = '¡Nuevo producto!', durationMs = 4500) => {
+    if (!Number.isFinite(productId)) return
+    const key = Date.now()
+    setHighlightedRows((prev) => ({ ...prev, [productId]: { key, badge } }))
+    const existingTimer = highlightTimersRef.current[productId]
+    if (existingTimer) window.clearTimeout(existingTimer)
+    highlightTimersRef.current[productId] = window.setTimeout(() => {
+      setHighlightedRows((prev) => {
+        if (!prev[productId] || prev[productId].key !== key) return prev
+        const next = { ...prev }
+        delete next[productId]
+        return next
+      })
+      delete highlightTimersRef.current[productId]
+    }, durationMs)
+  }, [])
+
+  /** Consulta los primeros 100 productos del backend REST para construir la tabla de catálogo. */
+  const loadProducts = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const res = await productService.getProducts(0, 100)
       setProducts(res?.content ?? [])
     } catch {
-      setError('No se pudo conectar con el catálogo de productos. Verifica la conexión con el backend.')
-      setProducts([])
+      if (!silent) {
+        setError('No se pudo conectar con el catálogo de productos. Verifica la conexión con el backend.')
+        setProducts([])
+      }
     } finally {
-      setLoading(false)
+      if (!silent) {
+        setLoading(false)
+      }
     }
-  }
-
-  useEffect(() => {
-    loadProducts()
   }, [])
 
+  useEffect(() => {
+    loadProducts(false)
+  }, [loadProducts])
+
+  // Sincronización en tiempo real de altas, ediciones y desactivaciones ejecutadas por el asistente IA
+  useEffect(() => {
+    const timers = highlightTimersRef.current
+    const handleCatalogUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        product?: Partial<Product> & { price?: number; stock?: number }
+        targetId?: string
+        badgeText?: string
+        durationMs?: number
+      }>
+      const raw = customEvent.detail?.product
+      const durationMs = customEvent.detail?.durationMs || 4500
+
+      if (raw && raw.id !== undefined) {
+        const pid = Number(raw.id)
+        if (raw.active === false) {
+          setProducts((prev) => prev.filter((item) => item.id !== pid))
+          setSuccess(`Producto "${raw.name || `#${pid}`}" desactivado del catálogo.`)
+          return
+        }
+
+        const normalized: Product = {
+          id: pid,
+          sku: String(raw.sku || `PRD-${pid}`),
+          name: String(raw.name || 'Nuevo Producto'),
+          description: raw.description || '',
+          category: (raw.category as ProductCategory) || 'OTHER',
+          unitPrice: Number(raw.unitPrice ?? raw.price ?? 0),
+          price: Number(raw.price ?? raw.unitPrice ?? 0),
+          stockQuantity: Number(raw.stockQuantity ?? raw.stock ?? 0),
+          imageUrl: raw.imageUrl,
+          active: true,
+          lowStock: Boolean(raw.lowStock ?? Number(raw.stockQuantity ?? raw.stock ?? 0) <= 10),
+        }
+
+        setProducts((prev) => {
+          const exists = prev.some((item) => item.id === pid)
+          if (exists) {
+            return prev.map((item) => (item.id === pid ? { ...item, ...normalized } : item))
+          }
+          return [normalized, ...prev]
+        })
+        setCategoryFilter((prevCat) => (prevCat !== 'ALL' && prevCat !== normalized.category ? 'ALL' : prevCat))
+        setSearch((prevSearch) =>
+          prevSearch && !normalized.name.toLowerCase().includes(prevSearch.toLowerCase()) ? '' : prevSearch
+        )
+        triggerRowHighlight(pid, customEvent.detail?.badgeText || '¡Nuevo producto creado!', durationMs)
+      }
+
+      // Refresco silencioso en segundo plano para mantener consistencia completa con PostgreSQL
+      window.setTimeout(() => {
+        void loadProducts(true)
+      }, 350)
+    }
+
+    const handleHighlightRow = (e: Event) => {
+      const customEvent = e as CustomEvent<{ targetId?: string; badgeText?: string; durationMs?: number }>
+      const targetId = customEvent.detail?.targetId || ''
+      const match = /^product-card-(\d+)$/.exec(targetId)
+      if (match) {
+        triggerRowHighlight(
+          Number(match[1]),
+          customEvent.detail?.badgeText || '¡Destacado por Asistente!',
+          customEvent.detail?.durationMs || 4500
+        )
+      }
+    }
+
+    window.addEventListener('sommelier:catalog-updated', handleCatalogUpdated)
+    window.addEventListener('sommelier:highlight', handleHighlightRow)
+    return () => {
+      window.removeEventListener('sommelier:catalog-updated', handleCatalogUpdated)
+      window.removeEventListener('sommelier:highlight', handleHighlightRow)
+      Object.values(timers).forEach((t) => window.clearTimeout(t))
+    }
+  }, [loadProducts, triggerRowHighlight])
+
+  /** Crea un nuevo producto enviando `unitPrice` y `stockQuantity` al backend (exclusivo Admin). */
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!isAdmin) return
@@ -78,6 +190,7 @@ export const CatalogPage: React.FC = () => {
       }
       const created = await productService.createProduct(payload)
       setProducts((prev) => [created, ...prev])
+      triggerRowHighlight(created.id, '¡Nuevo producto!', 4000)
       setSuccess(`Producto ${created.name} (${created.sku}) registrado exitosamente.`)
       setIsCreateOpen(false)
       setFormData({
@@ -97,6 +210,7 @@ export const CatalogPage: React.FC = () => {
     }
   }
 
+  /** Desactiva lógicamente un producto del catálogo previa confirmación del administrador. */
   const handleDeleteProduct = async (id: number, name: string) => {
     if (!isAdmin) return
     if (!window.confirm(`¿Estás seguro de que deseas desactivar el producto "${name}"?`)) return
@@ -109,6 +223,7 @@ export const CatalogPage: React.FC = () => {
     }
   }
 
+  /** Incrementa el stock del producto seleccionado mediante `PATCH /products/{id}/stock`. */
   const handleUpdateStock = async () => {
     if (!selectedProduct) return
     setError(null)
@@ -193,6 +308,8 @@ export const CatalogPage: React.FC = () => {
             style={{ position: 'absolute', left: '12px', top: '12px' }}
           />
           <input
+            id="catalog-search-input"
+            data-sommelier-id="catalog-search-input"
             type="text"
             className="form-input"
             style={{ paddingLeft: '40px', width: '100%' }}
@@ -254,11 +371,14 @@ export const CatalogPage: React.FC = () => {
                 {filteredProducts.map((p, idx) => {
                   const isCritical = p.stockQuantity <= 10
                   const thumb = p.imageUrl || DEFAULT_COFFEE_THUMB
+                  const rowHighlight = highlightedRows[p.id]
                   return (
                     <tr
                       key={p.id}
-                      className="animate-row"
-                      style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+                      id={`product-card-${p.id}`}
+                      data-sommelier-id={`product-card-${p.id}`}
+                      className={rowHighlight ? 'catalog-row-highlight' : 'animate-row'}
+                      style={rowHighlight ? undefined : { animationDelay: `${Math.min(idx, 12) * 35}ms` }}
                     >
                       <td>
                         <div
@@ -291,7 +411,30 @@ export const CatalogPage: React.FC = () => {
                       </td>
                       <td style={{ fontWeight: 600, color: 'var(--accent-gold)' }}>{p.sku}</td>
                       <td>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          <span>{p.name}</span>
+                          {rowHighlight && (
+                            <span
+                              key={rowHighlight.key}
+                              className="badge-pop"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                backgroundColor: 'var(--accent-gold)',
+                                color: '#140e0a',
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                boxShadow: '0 2px 10px rgba(212, 163, 115, 0.4)',
+                              }}
+                            >
+                              <Sparkles size={11} />
+                              {rowHighlight.badge}
+                            </span>
+                          )}
+                        </div>
                         {p.description && (
                           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                             {p.description}

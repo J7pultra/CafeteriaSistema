@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
 
+/**
+ * Representación de una partícula animada que viaja desde el botón de origen
+ * hasta el ícono del carrito en la barra de navegación o menú lateral.
+ */
 interface FlyingParticle {
   id: number
   startX: number
@@ -11,10 +15,17 @@ interface FlyingParticle {
   active: boolean
 }
 
+/**
+ * Capa de superposición global (`pointer-events: none`) que escucha el evento
+ * personalizado `cart:fly-item` y anima miniaturas de producto hacia el carrito.
+ */
 export const FlyingCartOverlay: React.FC = () => {
+  // Cola de partículas activas en vuelo simultáneo hacia el carrito
   const [particles, setParticles] = useState<FlyingParticle[]>([])
 
+  // Suscripción al bus de eventos del navegador para disparar vuelos al agregar ítems
   useEffect(() => {
+    // Calcula coordenadas origen/destino y coordina la transición de doble frame
     const handleFlyItem = (e: Event) => {
       const customEvent = e as CustomEvent<{
         startRect?: { left: number; top: number; width: number; height: number } | null
@@ -23,6 +34,7 @@ export const FlyingCartOverlay: React.FC = () => {
       const startRect = customEvent.detail?.startRect
       if (!startRect) return
 
+      // Localiza el primer botón o enlace visible del carrito como destino de la trayectoria
       const targetEl =
         (document.querySelector('[data-testid="cart-drawer-btn"]') as HTMLElement | null) ||
         (document.querySelector('[data-testid="guest-cart-link"]') as HTMLElement | null) ||
@@ -47,6 +59,7 @@ export const FlyingCartOverlay: React.FC = () => {
 
       setParticles((prev) => [...prev, newParticle])
 
+      // Doble requestAnimationFrame para garantizar que el navegador pinte el estado inicial antes de activar la transición CSS
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setParticles((prev) =>
@@ -55,6 +68,7 @@ export const FlyingCartOverlay: React.FC = () => {
         })
       })
 
+      // Limpieza de la partícula tras concluir la transición de 560ms
       window.setTimeout(() => {
         setParticles((prev) => prev.filter((p) => p.id !== id))
       }, 650)
@@ -64,6 +78,7 @@ export const FlyingCartOverlay: React.FC = () => {
     return () => window.removeEventListener('cart:fly-item', handleFlyItem)
   }, [])
 
+  // No renderiza contenedor fijo si no existen partículas en tránsito
   if (particles.length === 0) return null
 
   return (
@@ -76,6 +91,7 @@ export const FlyingCartOverlay: React.FC = () => {
       }}
       aria-hidden="true"
     >
+      {/* Renderizado de partículas circulares aceleradas por GPU mediante translate3d */}
       {particles.map((p) => (
         <div
           key={p.id}

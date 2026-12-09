@@ -8,17 +8,30 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/**
+ * Mapper encargado de convertir entre {@link Product} y sus DTOs de petición/respuesta.
+ * Gestiona generación automática de SKU, imagen por defecto, alias de precio y bandera de stock bajo.
+ */
 @Component
 public class ProductMapper {
 
+    /** Umbral mínimo de unidades para marcar un producto con alerta de stock bajo. */
     private static final int LOW_STOCK_THRESHOLD = 10;
+    /** Imagen genérica de respaldo cuando el producto no especifica una URL válida. */
     private static final String DEFAULT_PRODUCT_IMAGE = "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80";
 
+    /**
+     * Construye una entidad {@link Product} nueva a partir del DTO de entrada.
+     *
+     * @param dto payload validado con datos del producto.
+     * @return entidad lista para persistencia, o {@code null} si {@code dto} es nulo.
+     */
     public Product toEntity(ProductRequestDto dto) {
         if (dto == null) {
             return null;
         }
 
+        // Generar SKU limpio en mayúsculas si el cliente o agente IA no proporcionó uno explícito
         String sku = (dto.getSku() != null && !dto.getSku().isBlank())
                 ? dto.getSku().toUpperCase().trim()
                 : generateCleanSku(dto.getName());
@@ -27,6 +40,7 @@ public class ProductMapper {
                 ? dto.getImageUrl().trim()
                 : DEFAULT_PRODUCT_IMAGE;
 
+        // Aceptar tanto unitPrice como el alias price por compatibilidad con integraciones externas
         BigDecimal price = dto.getUnitPrice() != null ? dto.getUnitPrice() : dto.getPrice();
 
         return Product.builder()
@@ -41,6 +55,12 @@ public class ProductMapper {
                 .build();
     }
 
+    /**
+     * Transforma una entidad {@link Product} en DTO de respuesta calculando el indicador {@code lowStock}.
+     *
+     * @param entity entidad persistida en base de datos.
+     * @return DTO serializable para API REST y herramientas MCP.
+     */
     public ProductResponseDto toResponseDto(Product entity) {
         if (entity == null) {
             return null;
@@ -66,6 +86,12 @@ public class ProductMapper {
                 .build();
     }
 
+    /**
+     * Actualiza selectivamente los atributos de una entidad {@link Product} con los datos del DTO.
+     *
+     * @param entity producto existente a modificar.
+     * @param dto    DTO con nuevos atributos comerciales o de inventario.
+     */
     public void updateEntityFromDto(Product entity, ProductRequestDto dto) {
         if (entity == null || dto == null) {
             return;
@@ -97,6 +123,12 @@ public class ProductMapper {
         entity.setActive(dto.isActive());
     }
 
+    /**
+     * Genera un SKU único con prefijo derivado de las primeras 3 letras alfabéticas del nombre y sufijo UUID.
+     *
+     * @param productName nombre del producto base.
+     * @return código SKU normalizado (ej. {@code EMP-3A91C0}).
+     */
     private String generateCleanSku(String productName) {
         String prefix = "PRD";
         if (productName != null && productName.length() >= 3) {
