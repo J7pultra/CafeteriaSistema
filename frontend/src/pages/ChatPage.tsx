@@ -342,14 +342,7 @@ export const ChatPage: React.FC = () => {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: 'calc(100vh - 120px)',
-        maxHeight: '880px',
-      }}
-    >
+    <div className="chat-page-shell">
       <div
         className="card"
         style={{

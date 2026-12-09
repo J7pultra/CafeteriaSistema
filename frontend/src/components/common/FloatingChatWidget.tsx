@@ -419,17 +419,7 @@ export const FloatingChatWidget: React.FC = () => {
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        zIndex: 95,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-end',
-      }}
-    >
+    <div className="floating-chat-wrapper">
       {/* Botón disparador flotante cuando el panel conversacional está contraído */}
       {!isOpen && (
         <button

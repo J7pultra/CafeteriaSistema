@@ -419,7 +419,7 @@ export const OrdersPage: React.FC = () => {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="responsive-grid-2">
             <div className="form-group">
               <label className="form-label">Método de Pago</label>
               <select

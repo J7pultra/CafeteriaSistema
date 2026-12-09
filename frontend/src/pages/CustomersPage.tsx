@@ -110,7 +110,7 @@ export const CustomersPage: React.FC = () => {
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+        <div className="responsive-search-wrap">
           <Search
             size={18}
             color="var(--text-muted)"
@@ -215,7 +215,7 @@ export const CustomersPage: React.FC = () => {
         title="Registrar Nuevo Cliente"
       >
         <form onSubmit={handleCreateCustomer}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="responsive-grid-2">
             <div className="form-group">
               <label className="form-label">Nombre</label>
               <input
@@ -252,7 +252,7 @@ export const CustomersPage: React.FC = () => {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="responsive-grid-2">
             <div className="form-group">
               <label className="form-label">Teléfono</label>
               <input

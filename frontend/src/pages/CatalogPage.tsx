@@ -301,7 +301,7 @@ export const CatalogPage: React.FC = () => {
           border: '1px solid var(--border-color)',
         }}
       >
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+        <div className="responsive-search-wrap">
           <Search
             size={18}
             color="var(--text-muted)"
@@ -518,7 +518,7 @@ export const CatalogPage: React.FC = () => {
           title="Nuevo Producto"
         >
           <form onSubmit={handleCreateProduct}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px' }}>
+            <div className="responsive-grid-1-2">
               <div className="form-group">
                 <label className="form-label">SKU (Opcional)</label>
                 <input
@@ -542,7 +542,7 @@ export const CatalogPage: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="responsive-grid-2">
               <div className="form-group">
                 <label className="form-label">Categoría</label>
                 <select
@@ -574,7 +574,7 @@ export const CatalogPage: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="responsive-grid-2">
               <div className="form-group">
                 <label className="form-label">Stock Inicial (Unidades)</label>
                 <input

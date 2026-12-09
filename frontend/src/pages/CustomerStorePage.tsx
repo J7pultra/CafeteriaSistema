@@ -258,7 +258,7 @@ export const CustomerStorePage: React.FC = () => {
           border: '1px solid var(--border-color)',
         }}
       >
-        <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+        <div className="responsive-search-wrap">
           <Search
             size={18}
             color="var(--text-muted)"
@@ -274,10 +274,11 @@ export const CustomerStorePage: React.FC = () => {
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Filter size={18} color="var(--accent-gold)" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
+          <Filter size={18} color="var(--accent-gold)" style={{ flexShrink: 0 }} />
           <select
             className="form-select"
+            style={{ maxWidth: '100%' }}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
           >

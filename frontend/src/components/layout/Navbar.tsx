@@ -71,27 +71,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Derecha: badge de usuario autenticado en línea o enlace de acceso */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
         {user ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              padding: '4px 12px',
-              borderRadius: 'var(--radius-pill)',
-              fontSize: '0.82rem',
-              color: 'var(--text-secondary)',
-              transition: 'var(--transition)',
-            }}
-          >
-            <span className="pulse-dot-green" />
-            <UserIcon size={14} color="var(--accent-gold)" />
-            <span style={{ fontWeight: 500 }}>{user.username}</span>
-            <span style={{ color: 'var(--border-color)' }}>|</span>
-            <span style={{ color: 'var(--accent-gold)', fontWeight: 600 }}>{roleLabel}</span>
+          <div className="navbar-user-pill">
+            <span className="pulse-dot-green" style={{ flexShrink: 0 }} />
+            <UserIcon size={14} color="var(--accent-gold)" style={{ flexShrink: 0 }} />
+            <span className="navbar-username">{user.username}</span>
+            <span className="navbar-role-sep">|</span>
+            <span className="navbar-role-label">{roleLabel}</span>
           </div>
         ) : (
           <Link

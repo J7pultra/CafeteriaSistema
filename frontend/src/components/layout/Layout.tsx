@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Coffee, LogIn, MessageSquare, ShoppingBag, ShoppingCart } from 'lucide-react'
+import { Coffee, LogIn, Menu, MessageSquare, ShoppingBag, ShoppingCart, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import Sidebar from './Sidebar'
@@ -27,8 +27,16 @@ export const Layout: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   // Controla la apertura del drawer lateral en pantallas móviles
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  // Controla el menú desplegable móvil en modo invitado
+  const [isGuestMenuOpen, setIsGuestMenuOpen] = useState(false)
   // Activa animación de rebote en el botón de carrito para invitados tras agregar un producto
   const [guestCartBump, setGuestCartBump] = useState(false)
+
+  // Cierra menús móviles al navegar entre rutas
+  useEffect(() => {
+    setIsMobileSidebarOpen(false)
+    setIsGuestMenuOpen(false)
+  }, [location.pathname])
 
   // Dispara brevemente la animación `cart-bump` cuando cambia la marca temporal de adición al carrito
   useEffect(() => {
@@ -41,57 +49,30 @@ export const Layout: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-primary)' }}>
-        {/* Cabecera superior fija para visitantes no autenticados */}
-        <header
-          style={{
-            height: '70px',
-            backgroundColor: 'rgba(20, 18, 17, 0.92)',
-            backdropFilter: 'blur(10px)',
-            borderBottom: '1px solid var(--border-color)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 32px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 100,
-          }}
-        >
+      <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-primary)', overflowX: 'hidden' }}>
+        {/* Cabecera superior fija y responsiva para visitantes no autenticados */}
+        <header className="guest-header">
           {/* Marca institucional con enlace directo al catálogo público */}
-          <Link
-            to="/store"
-            className="nav-link-animated"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              textDecoration: 'none',
-            }}
-          >
+          <Link to="/store" className="nav-link-animated guest-brand">
             <div
               className="brand-icon"
               style={{
-                width: '40px',
-                height: '40px',
+                width: '38px',
+                height: '38px',
                 backgroundColor: 'var(--accent-gold)',
                 color: '#1a120c',
               }}
             >
-              <Coffee size={24} />
+              <Coffee size={22} />
             </div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>
-                Sistema Café
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--accent-gold)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                Gestión de Cafetería
-              </div>
+            <div style={{ minWidth: 0 }}>
+              <div className="guest-brand-title">Sistema Café</div>
+              <div className="guest-brand-subtitle">Gestión de Cafetería</div>
             </div>
           </Link>
 
-          {/* Navegación principal de invitado: Menú, Carrito con insignia, Asistente e Iniciar Sesión */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          {/* Navegación escritorio de invitado */}
+          <nav className="guest-nav-desktop">
             <Link
               to="/store"
               className="nav-link-animated"
@@ -174,11 +155,90 @@ export const Layout: React.FC = () => {
               <LogIn size={15} />
               <span>Iniciar Sesión</span>
             </Link>
+          </nav>
+
+          {/* Acciones compactas en móvil: botón de carrito + menú hamburguesa */}
+          <div className="guest-mobile-actions">
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label="Abrir carrito"
+              className={`btn btn-secondary btn-sm ${guestCartBump ? 'cart-bump' : ''}`}
+              style={{ position: 'relative', padding: '7px 10px' }}
+            >
+              <ShoppingCart size={17} />
+              {totalCount > 0 && (
+                <span
+                  style={{
+                    backgroundColor: 'var(--accent-gold)',
+                    color: '#1a120c',
+                    borderRadius: '9999px',
+                    padding: '0 5px',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  {totalCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsGuestMenuOpen((prev) => !prev)}
+              aria-label={isGuestMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={isGuestMenuOpen}
+              className="btn btn-secondary btn-sm"
+              style={{ padding: '7px 10px' }}
+            >
+              {isGuestMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </header>
 
+        {/* Menú desplegable móvil para visitantes */}
+        {isGuestMenuOpen && (
+          <div className="guest-mobile-menu">
+            <Link
+              to="/store"
+              className={`guest-mobile-link ${location.pathname === '/store' || location.pathname === '/' ? 'active' : ''}`}
+              onClick={() => setIsGuestMenuOpen(false)}
+            >
+              <ShoppingBag size={17} />
+              <span>Menú de Cafetería</span>
+            </Link>
+            <button
+              type="button"
+              className="guest-mobile-link"
+              onClick={() => {
+                setIsGuestMenuOpen(false)
+                openCart()
+              }}
+            >
+              <ShoppingCart size={17} />
+              <span>Mi Carrito {totalCount > 0 ? `(${totalCount})` : ''}</span>
+            </button>
+            <Link
+              to="/chat"
+              className={`guest-mobile-link ${location.pathname === '/chat' ? 'active' : ''}`}
+              onClick={() => setIsGuestMenuOpen(false)}
+            >
+              <MessageSquare size={17} />
+              <span>Asistente IA</span>
+            </Link>
+            <Link
+              to="/login"
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: '6px' }}
+              onClick={() => setIsGuestMenuOpen(false)}
+            >
+              <LogIn size={16} />
+              <span>Iniciar Sesión</span>
+            </Link>
+          </div>
+        )}
+
         {/* Contenido principal con transición animada por cambio de ruta */}
-        <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 24px' }}>
+        <main className="guest-main">
           <div key={location.pathname} className="page-transition-enter">
             <Outlet />
           </div>

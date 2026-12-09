@@ -415,7 +415,7 @@ export const AuditLogsPage: React.FC = () => {
       >
         {selectedLog && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '0.85rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div className="responsive-grid-2" style={{ gap: '10px' }}>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Actor:</span>{' '}
                 <strong>{selectedLog.actorUsername}</strong>

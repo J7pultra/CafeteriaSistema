@@ -116,7 +116,6 @@ export const LoginPage: React.FC = () => {
         style={{
           maxWidth: '440px',
           width: '100%',
-          padding: '36px',
           boxShadow: 'var(--shadow-lg)',
           borderColor: 'var(--border-color)',
           position: 'relative',
@@ -342,7 +341,7 @@ export const LoginPage: React.FC = () => {
           <span style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>
             Accesos Rápidos de Prueba:
           </span>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+          <div className="responsive-grid-3" style={{ gap: '8px' }}>
             <button
               type="button"
               onClick={() => handleQuickLogin('admin', 'admin123')}

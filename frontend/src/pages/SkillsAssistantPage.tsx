@@ -159,7 +159,7 @@ export const SkillsAssistantPage: React.FC = () => {
       </div>
 
       {activeTab === 'barista' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '24px' }}>
+        <div className="responsive-grid-1-14">
           {/* Controls Card */}
           <div className="card">
             <h2 className="card-title">
@@ -233,9 +233,8 @@ export const SkillsAssistantPage: React.FC = () => {
             ) : recipe ? (
               <div>
                 <div
+                  className="responsive-grid-3"
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
                     gap: '12px',
                     marginBottom: '20px',
                   }}
@@ -329,7 +328,7 @@ export const SkillsAssistantPage: React.FC = () => {
       )}
 
       {activeTab === 'blend' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '24px' }}>
+        <div className="responsive-grid-1-14">
           <div className="card">
             <h2 className="card-title">Perfil Sensorial Deseado</h2>
             <div className="form-group">
