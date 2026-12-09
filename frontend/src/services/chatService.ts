@@ -129,14 +129,14 @@ export const chatService = {
     try {
       const response = await axios.post<ChatResponse>(`${MCP_BASE_URL}/api/chat`, payload, {
         headers,
-        timeout: 25000,
+        timeout: 45000,
       })
       return response.data
     } catch {
       try {
         const direct = await axios.post<ChatResponse>('http://localhost:8000/api/chat', payload, {
           headers,
-          timeout: 25000,
+          timeout: 45000,
         })
         return direct.data
       } catch {
@@ -155,7 +155,7 @@ export const chatService = {
 
   /**
    * Consume `/api/chat/stream` vía SSE emitiendo tokens progresivos, acciones UI y metadatos de telemetría.
-   * Incorpora temporizadores de inactividad (15s) y total (36s), además de fallback a `/api/chat` si falla la conexión.
+   * Incorpora temporizadores de inactividad (45s) y total (75s) tolerantes a cold starts, además de fallback a `/api/chat` si falla la conexión.
    */
   async streamMessage(
     message: string,
@@ -172,8 +172,8 @@ export const chatService = {
       ...(voiceMode ? { voice_mode: true } : {}),
     }
 
-    const inactivityMs = timeouts.inactivityMs ?? 15000
-    const totalMs = timeouts.totalMs ?? 36000
+    const inactivityMs = timeouts.inactivityMs ?? 45000
+    const totalMs = timeouts.totalMs ?? 75000
     const internalController = new AbortController()
     let timedOut = false
     let inactivityTimer: ReturnType<typeof setTimeout> | null = null
