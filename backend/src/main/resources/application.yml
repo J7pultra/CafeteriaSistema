@@ -7,8 +7,8 @@
 # ==============================================================================
 
 server:
-  # Puerto HTTP expuesto por el servidor embebido Tomcat (mapeado en Docker al 8088).
-  port: 8080
+  # Puerto HTTP expuesto por el servidor embebido Tomcat (soporta $PORT en cloud y 8080 en Docker).
+  port: ${PORT:8080}
   servlet:
     # Raíz de contexto HTTP; todos los controladores parten desde `/`.
     context-path: /
@@ -33,9 +33,9 @@ spring:
     hikari:
       pool-name: CoffeeEnterpriseHikariPool
       # Límite de conexiones simultáneas para balancear concurrencia y carga en DB.
-      maximum-pool-size: 20
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:10}
       # Conexiones precalentadas en espera para absorber picos sin latencia de handshake.
-      minimum-idle: 5
+      minimum-idle: ${HIKARI_MIN_IDLE:2}
       # Tiempo máximo (5 min) que una conexión inactiva sobrevive sobre `minimum-idle`.
       idle-timeout: 300000
       # Vida máxima (20 min) antes de reciclar la conexión y evitar sockets obsoletos.
@@ -79,6 +79,8 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
       # Timeout de comando Redis (3 s) para fallar rápido y degradar a DB si aplica.
       timeout: 3000ms
       lettuce:
@@ -96,7 +98,7 @@ spring:
   # `coffee_skills`: 60m) usando 10 min como configuración por defecto.
   # ----------------------------------------------------------------------------
   cache:
-    type: redis
+    type: ${SPRING_CACHE_TYPE:redis}
     redis:
       # TTL base por defecto (10 min = 600000 ms) para entradas cacheadas.
       time-to-live: 600000ms

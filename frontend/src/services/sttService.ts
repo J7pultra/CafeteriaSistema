@@ -1,5 +1,8 @@
 import { generateCorrelationId } from './api'
 
+/** URL base del servicio STT/MCP (vacía en Nginx/Docker; URL pública de Render en Vercel). */
+const MCP_BASE_URL = (import.meta.env.VITE_MCP_BASE_URL || '').replace(/\/$/, '')
+
 /** Resultado estructurado devuelto por `/api/stt/transcribe` (Whisper CPU int8). */
 export interface SttTranscribeResult {
   text: string
@@ -61,7 +64,7 @@ export async function transcribeAudioBlob(
   const suffix = interim ? '?interim=true' : ''
   let response: Response
   try {
-    response = await postSttForm(`/api/stt/transcribe${suffix}`, form, signal)
+    response = await postSttForm(`${MCP_BASE_URL}/api/stt/transcribe${suffix}`, form, signal)
   } catch (firstErr) {
     if (firstErr instanceof Error && firstErr.name === 'AbortError') {
       throw firstErr

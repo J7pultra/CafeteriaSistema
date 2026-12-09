@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /audit-logs
+Disallow: /customers
+Disallow: /baristas
+Disallow: /orders
+Disallow: /catalog
+
+Sitemap: /sitemap.xml

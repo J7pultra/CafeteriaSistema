@@ -38,9 +38,12 @@ spring:
         order_inserts: true
         order_updates: true
 
-  # Parametrización de host/puerto/timeout de Redis para el perfil `prod`; en
-  # Docker se refuerza además `SPRING_DATA_REDIS_HOST` y `SPRING_DATA_REDIS_PORT`.
-  redis:
-    host: ${REDIS_HOST:redis}
-    port: ${REDIS_PORT:6379}
-    timeout: 3000ms
+  # Parametrización de host/puerto/password/SSL de Redis para el perfil `prod`.
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
+      timeout: 3000ms

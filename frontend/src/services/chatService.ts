@@ -1,6 +1,9 @@
 import axios from 'axios'
 import { generateCorrelationId } from './api'
 
+/** URL base del orquestador MCP (vacía en Nginx/Docker; URL pública de Render en Vercel). */
+const MCP_BASE_URL = (import.meta.env.VITE_MCP_BASE_URL || '').replace(/\/$/, '')
+
 /** Comando de co-navegación y resaltado UI emitido por el agente IA hacia React. */
 export interface UIAction {
   type: 'NAVIGATE' | 'TYPE_AND_SEARCH' | 'HIGHLIGHT_ELEMENT' | 'ADD_TO_CART_VISUAL' | 'OPEN_CART_DRAWER' | 'CLOSE_CART_DRAWER'
@@ -124,7 +127,7 @@ export const chatService = {
     }
 
     try {
-      const response = await axios.post<ChatResponse>('/api/chat', payload, {
+      const response = await axios.post<ChatResponse>(`${MCP_BASE_URL}/api/chat`, payload, {
         headers,
         timeout: 25000,
       })
@@ -213,7 +216,7 @@ export const chatService = {
 
     let response: Response | null = null
     try {
-      response = await openStreamResponse('/api/chat/stream', payload, headers, internalController.signal)
+      response = await openStreamResponse(`${MCP_BASE_URL}/api/chat/stream`, payload, headers, internalController.signal)
     } catch {
       if (signal?.aborted) {
         clearWatchdogs()
@@ -414,7 +417,7 @@ export const chatService = {
   async resetSession(): Promise<void> {
     const headers = buildAuthHeaders('application/json')
     try {
-      await axios.post('/api/chat/reset', {}, { headers, timeout: 4000 })
+      await axios.post(`${MCP_BASE_URL}/api/chat/reset`, {}, { headers, timeout: 4000 })
     } catch {
       try {
         await axios.post('http://localhost:8000/api/chat/reset', {}, { headers, timeout: 4000 })

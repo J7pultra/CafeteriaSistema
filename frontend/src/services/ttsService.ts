@@ -1,5 +1,8 @@
 import { generateCorrelationId } from './api'
 
+/** URL base del servicio TTS/MCP (vacía en Nginx/Docker; URL pública de Render en Vercel). */
+const MCP_BASE_URL = (import.meta.env.VITE_MCP_BASE_URL || '').replace(/\/$/, '')
+
 /** Construye cabeceras JSON/audio con JWT y `X-Correlation-Id` para streaming TTS. */
 function buildTtsHeaders(): Record<string, string> {
   const token = localStorage.getItem('coffee_access_token')
@@ -48,7 +51,7 @@ export async function fetchSentenceAudioBlob(
 ): Promise<Blob> {
   let response: Response
   try {
-    response = await openTtsResponse('/api/tts/stream', text, signal, voice)
+    response = await openTtsResponse(`${MCP_BASE_URL}/api/tts/stream`, text, signal, voice)
   } catch (firstErr) {
     if (firstErr instanceof Error && firstErr.name === 'AbortError') {
       throw firstErr
