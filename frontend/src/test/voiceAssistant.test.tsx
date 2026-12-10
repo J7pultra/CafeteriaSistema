@@ -174,7 +174,7 @@ describe('Conversational Voice Mode, Sentence Streaming & Barge-In', () => {
 
   it('does NOT speak existing historical messages when activating voice mode, and streams new sentences to /api/tts/stream', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/mpeg' }), {
+      new Response(new Uint8Array([1, 2, 3, 4]), {
         status: 200,
         headers: { 'Content-Type': 'audio/mpeg' },
       })
@@ -266,7 +266,7 @@ describe('Conversational Voice Mode, Sentence Streaming & Barge-In', () => {
       // Even fetches (sentence 2 prefetched in parallel) stay pending to verify in-flight AbortController Barge-In
       if (fetchCount % 2 === 1) {
         return Promise.resolve(
-          new Response(new Blob([new Uint8Array([9, 8, 7])], { type: 'audio/mpeg' }), {
+          new Response(new Uint8Array([9, 8, 7]), {
             status: 200,
             headers: { 'Content-Type': 'audio/mpeg' },
           })
@@ -366,7 +366,7 @@ describe('Conversational Voice Mode, Sentence Streaming & Barge-In', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/mpeg' }), {
+      new Response(new Uint8Array([1, 2, 3]), {
         status: 200,
         headers: { 'Content-Type': 'audio/mpeg' },
       })
