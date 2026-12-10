@@ -86,7 +86,7 @@
   - Probar `https://cafeteria-sistema.vercel.app/` en **Google Rich Results Test** (`search.google.com/test/rich-results`) y **Schema Markup Validator** (`validator.schema.org`) verificando 0 errores.
 - [ ] **4.3 Google Business Profile & Bing Places (10:30–11:30):**
   - **Nota operativa importante:** Google Business Profile y Bing Places exigen verificación física de negocio (video del local/fachada o teléfono real).
-    - *Si el jefe/empresa facilita dirección real del local Café Morena:* registrar ficha con categoría `Cafetería`, horarios exactos y sitio web `https://cafeteria-sistema.vercel.app/`.
+    - *Si el jefe/empresa facilita dirección real del local Sistema Café:* registrar ficha con categoría `Cafetería`, horarios exactos y sitio web `https://cafeteria-sistema.vercel.app/`.
     - *Si es proyecto demo sin local físico:* **NO crear ficha falsa** (Google la suspende); documentar ficha preparada y basar el posicionamiento en Search Console + Bing Webmaster + `Schema.org` (`CafeOrCoffeeShop` + `FAQPage`).
 - [ ] **4.4 Core Web Vitals y cobertura de indexación (11:30–12:30):**
   - Revisar en `vercel.json` cabeceras `Cache-Control` para `/favicon.svg` y `/icons.svg`.
