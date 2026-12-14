@@ -6,6 +6,8 @@ import {
   Search,
   Filter,
   Coffee,
+  Clock,
+  MapPin,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -487,6 +489,82 @@ export const CustomerStorePage: React.FC = () => {
           })
         )}
       </div>
+
+      {/* Información local, horarios de atención y preguntas frecuentes orientadas a SEO/GEO */}
+      <section
+        aria-label="Horarios de atención y preguntas frecuentes"
+        className="card"
+        style={{
+          marginTop: '32px',
+          padding: '24px',
+          backgroundColor: 'var(--bg-card)',
+          border: '1px solid var(--border-color)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '24px',
+        }}
+      >
+        <div>
+          <h2
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '1.2rem',
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              marginBottom: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <Clock size={18} style={{ color: 'var(--accent-gold)' }} />
+            Horarios de Atención y Ubicación
+          </h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '10px' }}>
+            Preparamos café de especialidad, bebidas calientes, opciones frías y repostería artesanal al momento.
+          </p>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '0.86rem', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <li><strong>Lunes a Viernes:</strong> 07:00 – 22:00</li>
+            <li><strong>Sábados y Domingos:</strong> 08:00 – 21:00</li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              <MapPin size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
+              Cuenca, Azuay, Ecuador · Pedidos online en barra y entrega
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h2
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '1.2rem',
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              marginBottom: '12px',
+            }}
+          >
+            Preguntas Frecuentes
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
+            <div>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
+                ¿Dónde comprar café abierto ahora en Cuenca?
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                En Sistema Café atendemos todos los días (hasta las 22:00 entre semana) con disponibilidad y precios en vivo desde nuestro catálogo online.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
+                ¿Qué métodos de pago aceptan para pedidos online?
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Aceptamos pago en efectivo, tarjeta o transferencia bancaria al confirmar tu carrito, con acumulación automática de puntos de lealtad.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

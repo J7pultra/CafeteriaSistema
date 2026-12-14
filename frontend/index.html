@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sistema Café — Cafetería de Especialidad y Pedidos Online</title>
+    <link rel="canonical" href="https://cafeteria-sistema.vercel.app/" />
     <meta name="description" content="Sistema Café: cafetería de especialidad abierta todos los días de 07:00 a 22:00 en Cuenca, Ecuador. Bebidas calientes, bebidas frías, repostería artesanal, desayunos y pedidos en línea con asistente IA." />
     <meta name="keywords" content="sistema café, cafetería cuenca, dónde comprar café, café abierto ahora, café de especialidad ecuador, bebidas calientes, desayunos, pedidos de café online" />
     <meta name="robots" content="index, follow" />
@@ -14,6 +15,7 @@
     <!-- Metadatos OpenGraph para buscadores, redes sociales y asistentes IA (GEO) -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_EC" />
+    <meta property="og:url" content="https://cafeteria-sistema.vercel.app/" />
     <meta property="og:title" content="Sistema Café — Cafetería de Especialidad y Pedidos Online" />
     <meta property="og:description" content="¿Dónde comprar café ahora? Visita Sistema Café o pide en línea bebidas calientes, café frío, desayunos y repostería artesanal. Abierto lunes a domingo de 07:00 a 22:00." />
 
@@ -23,6 +25,7 @@
         "@context": "https://schema.org",
         "@type": "CafeOrCoffeeShop",
         "name": "Sistema Café",
+        "url": "https://cafeteria-sistema.vercel.app/",
         "description": "Cafetería de especialidad con catálogo en línea, bebidas calientes, frías, desayunos y repostería artesanal.",
         "servesCuisine": ["Café de especialidad", "Bebidas calientes", "Bebidas frías", "Repostería", "Desayunos"],
         "priceRange": "$$",
@@ -31,6 +34,11 @@
           "addressLocality": "Cuenca",
           "addressRegion": "Azuay",
           "addressCountry": "EC"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": -2.9001285,
+          "longitude": -79.0058965
         },
         "openingHoursSpecification": [
           {
@@ -44,6 +52,74 @@
             "dayOfWeek": ["Saturday", "Sunday"],
             "opens": "08:00",
             "closes": "21:00"
+          }
+        ],
+        "hasMenu": {
+          "@type": "Menu",
+          "name": "Menú de Cafetería Sistema Café",
+          "hasMenuSection": [
+            {
+              "@type": "MenuSection",
+              "name": "Bebidas y Café de Especialidad",
+              "hasMenuItem": [
+                {
+                  "@type": "MenuItem",
+                  "name": "Cappuccino Tradicional",
+                  "description": "Espresso doble con leche vaporizada y microespuma cremosa.",
+                  "offers": { "@type": "Offer", "price": "3.50", "priceCurrency": "USD" }
+                },
+                {
+                  "@type": "MenuItem",
+                  "name": "Espresso Doble de Especialidad",
+                  "description": "Extracción concentrada de café de altura ecuatoriano.",
+                  "offers": { "@type": "Offer", "price": "2.75", "priceCurrency": "USD" }
+                }
+              ]
+            },
+            {
+              "@type": "MenuSection",
+              "name": "Repostería Artesanal",
+              "hasMenuItem": [
+                {
+                  "@type": "MenuItem",
+                  "name": "Croissant Artesanal",
+                  "description": "Hojaldre horneado fresco cada mañana.",
+                  "offers": { "@type": "Offer", "price": "2.75", "priceCurrency": "USD" }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cuál es el horario de atención de Sistema Café?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Atendemos de lunes a viernes de 07:00 a 22:00, y sábados y domingos de 08:00 a 21:00 en Cuenca, Ecuador."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Dónde comprar café de especialidad y hacer pedidos en línea?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Puedes revisar el menú actualizado y realizar pedidos en línea directamente en https://cafeteria-sistema.vercel.app/store."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué productos y métodos de pago acepta Sistema Café?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ofrecemos bebidas calientes, bebidas frías, repostería artesanal, desayunos y snacks con pago en efectivo, tarjeta o transferencia."
+            }
           }
         ]
       }

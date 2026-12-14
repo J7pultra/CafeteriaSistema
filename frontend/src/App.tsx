@@ -15,6 +15,7 @@ import CustomerStorePage from './pages/CustomerStorePage'
 import CustomerOrdersPage from './pages/CustomerOrdersPage'
 import CustomerCartPage from './pages/CustomerCartPage'
 import ChatPage from './pages/ChatPage'
+import RouteSeo from './components/common/RouteSeo'
 import { useAuth } from './context/AuthContext'
 import { getDefaultRouteForRoles } from './utils/roleRouting'
 
@@ -52,6 +53,7 @@ export const App: React.FC = () => {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
+          <RouteSeo />
           <Routes>
           {/* Ruta pública de inicio de sesión y registro fuera del Layout principal */}
           <Route path="/login" element={<LoginPage />} />
