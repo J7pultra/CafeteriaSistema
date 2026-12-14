@@ -345,6 +345,8 @@ export const CustomerStorePage: React.FC = () => {
                     <img
                       src={thumb}
                       alt={p.name}
+                      loading="lazy"
+                      decoding="async"
                       onError={handleProductImageError}
                       className="product-thumb-img"
                       style={{
@@ -528,7 +530,7 @@ export const CustomerStorePage: React.FC = () => {
             <li><strong>Sábados y Domingos:</strong> 08:00 – 21:00</li>
             <li style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', marginTop: '4px' }}>
               <MapPin size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
-              Cuenca, Azuay, Ecuador · Pedidos online en barra y entrega
+              CoffePlace · Antonio Vega Muñoz, 010101 Cuenca, Ecuador
             </li>
           </ul>
         </div>
@@ -551,7 +553,7 @@ export const CustomerStorePage: React.FC = () => {
                 ¿Dónde comprar café abierto ahora en Cuenca?
               </h3>
               <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                En Sistema Café atendemos todos los días (hasta las 22:00 entre semana) con disponibilidad y precios en vivo desde nuestro catálogo online.
+                En CoffePlace (Sistema Café, Antonio Vega Muñoz) puedes consultar disponibilidad y precios en vivo desde nuestro catálogo online o retirar en barra.
               </p>
             </div>
             <div>

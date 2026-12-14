@@ -11,9 +11,9 @@ interface RouteSeoConfig {
 }
 
 const DEFAULT_SEO: RouteSeoConfig = {
-  title: 'Sistema Café — Cafetería de Especialidad y Pedidos Online',
+  title: 'CoffePlace · Sistema Café — Cafetería en Cuenca y Pedidos Online',
   description:
-    'Sistema Café: cafetería de especialidad abierta todos los días de 07:00 a 22:00 en Cuenca, Ecuador. Bebidas calientes, frías, repostería artesanal y pedidos en línea.',
+    'CoffePlace (Sistema Café) en Antonio Vega Muñoz, Cuenca. Cafetería de especialidad, bebidas calientes, frías, repostería artesanal y pedidos en línea.',
   canonicalPath: '/',
   indexable: true,
 }
@@ -21,16 +21,16 @@ const DEFAULT_SEO: RouteSeoConfig = {
 const ROUTE_SEO_MAP: Record<string, RouteSeoConfig> = {
   '/': DEFAULT_SEO,
   '/store': {
-    title: 'Menú y Pedidos Online | Sistema Café Cuenca',
+    title: 'Menú y Pedidos Online | CoffePlace — Sistema Café Cuenca',
     description:
-      'Explora el menú completo de Sistema Café: bebidas calientes, café frío, repostería artesanal y desayunos con precios actualizados y pedido online.',
+      'Explora el menú completo de CoffePlace (Antonio Vega Muñoz, Cuenca): bebidas calientes, café frío, repostería artesanal y desayunos con pedido online.',
     canonicalPath: '/store',
     indexable: true,
   },
   '/chat': {
-    title: 'Asistente Virtual y Soporte | Sistema Café',
+    title: 'Asistente Virtual y Soporte | CoffePlace — Sistema Café',
     description:
-      'Consulta disponibilidad del menú, precios en tiempo real, horarios de atención y el estado de tu pedido en Sistema Café.',
+      'Consulta disponibilidad del menú, precios en tiempo real, horarios de atención y el estado de tu pedido en CoffePlace (Sistema Café).',
     canonicalPath: '/chat',
     indexable: true,
   },
