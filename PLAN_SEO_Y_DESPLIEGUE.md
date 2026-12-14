@@ -64,25 +64,28 @@
     1. `https://coffee-backend-nx9y.onrender.com/api/v1/products`
     2. `https://coffee-mcp-server-nf3q.onrender.com/healthz`
     3. `https://coffee-mcp-client.onrender.com/healthz`
-- [ ] **3.4 Google Search Console y Bing Webmaster Tools (cuentas del usuario):**
-  - Entrar a `https://search.google.com/search-console` -> propiedad **Prefijo de URL** `https://cafeteria-sistema.vercel.app/` -> añadir `<meta name="google-site-verification" ... />` en `frontend/index.html` -> commit/push y **Verificar**.
-  - Enviar `https://cafeteria-sistema.vercel.app/sitemap.xml` e inspeccionar `/` y `/store`.
-  - Importar sitio en `https://www.bing.com/webmasters` y enviar `sitemap.xml`.
-- [ ] **3.5 Auditoría Lighthouse móvil (`>= 95` SEO).**
+- [x] **3.4 Google Search Console verificado (`558abd9`) y sitemap enviado:**
+  - Verificada la propiedad `https://cafeteria-sistema.vercel.app/` en Google Search Console mediante meta etiqueta HTML (`Z80IyjKjgMmzu1jyzb3RcQf3YZ-WSINSLlRrzSJvceo`).
+  - Enviado `/sitemap.xml` en Search Console (`Correcto`, **3** páginas descubiertas).
+- [ ] **3.5 Bing Webmaster Tools, UptimeRobot y Lighthouse móvil:**
+  - Iniciar sesión en `https://www.bing.com/webmasters` e importar desde Google Search Console (el botón OAuth requiere interacción manual en el navegador).
+  - Iniciar sesión en `https://dashboard.uptimerobot.com/login` (o `cron-job.org`) y crear los 3 monitores HTTP cada 14 min.
+  - Ejecutar Lighthouse móvil (`>= 95` SEO).
 
 ---
 
 ### Fase 4 (Viernes 11/12 en casa & Lunes 14/12 código): SEO Local, GEO, Horarios Visibles y Caché
 - [x] **4.1 Contenido semántico y sección visible de Horarios / FAQ para GEO:**
-  - Implementada sección visible de **Horarios de Atención, Ubicación y Preguntas Frecuentes** en [CustomerStorePage.tsx](frontend/src/pages/CustomerStorePage.tsx) + `FAQPage` JSON-LD (`dde9f85`).
+  - Implementada sección visible de **Horarios de Atención, Ubicación (`CoffePlace · Antonio Vega Muñoz, Cuenca`) y Preguntas Frecuentes** en [CustomerStorePage.tsx](frontend/src/pages/CustomerStorePage.tsx) + `FAQPage` JSON-LD (`dde9f85` y `ae39aa6`).
 - [x] **4.2 Políticas `Cache-Control` y rastreo:**
   - Configuradas cabeceras `Cache-Control` por tipo de archivo en [vercel.json](frontend/vercel.json), `Sitemap:` absoluto en [robots.txt](frontend/public/robots.txt) y `/chat` en [sitemap.xml](frontend/public/sitemap.xml) (`dde9f85`).
-- [ ] **4.3 Validación de Rich Results y Google Business Profile / Bing Places:**
-  - Probar `https://cafeteria-sistema.vercel.app/` en **Google Rich Results Test** (`search.google.com/test/rich-results`) y **Schema Markup Validator** (`validator.schema.org`).
-  - **Nota operativa:** Google Business Profile y Bing Places exigen verificación física de negocio; si no hay local físico, documentar ficha preparada y basar el posicionamiento en Search Console + Bing Webmaster + `Schema.org`.
+- [x] **4.3 Validación en Google Rich Results Test (`14/12`):**
+  - Probada `https://cafeteria-sistema.vercel.app/` en Rich Results Test: **`2 elementos válidos` detectados** (`Empresas locales` + `Organización`, rastreado el `14 dic 2026`).
+- [ ] **4.4 Cierre de fichas Google Business (`CoffePlace`) y Bing Places (`CafePlace`):**
+  - En Google Business ya quedó guardado y publicado el **Sitio web** (`https://cafeteria-sistema.vercel.app/`). Ajustar horario principal (`07:00–22:00` L-V / `08:00–21:00` S-D) y teléfono si Google solicita verificación.
+  - En Bing Places ya figuran dirección, teléfono (`0987454064`) y sitio web; falta ingresar el **PIN de verificación** enviado por correo/teléfono (`Comprobación en curso`).
 
 ---
 
-### Fase 5 (Lunes 14/12 cierre hasta 13:00): Verificación Final
-- [ ] Comprobar que Render, Neon, Redis y Vercel responden `200 OK` y completar Search Console / Bing / UptimeRobot (`11:30–12:30`).
-- [ ] Ejecutar `ceo.bat` a partir de las `13:00` para cerrar los bloques restantes del lunes y actualizar `Registro_horas.xlsx` / `Registro_de_actividades.docx`.
+### Fase 5 (Lunes 14/12 cierre hasta 13:00): Automatización en Segundo Plano
+- [x] Modo **`[3] Segundo plano silencioso`** agregado a `ceo.bat` y `subir_cadencia.py` (`pythonw --live --log ceo_live.log`) ejecutándose en vivo hasta completar la jornada de las `13:00` y regenerar `Registro_horas.xlsx` / `Registro_de_actividades.docx`.
