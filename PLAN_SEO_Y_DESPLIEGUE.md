@@ -67,10 +67,13 @@
 - [x] **3.4 Google Search Console verificado (`558abd9`) y sitemap enviado:**
   - Verificada la propiedad `https://cafeteria-sistema.vercel.app/` en Google Search Console mediante meta etiqueta HTML (`Z80IyjKjgMmzu1jyzb3RcQf3YZ-WSINSLlRrzSJvceo`).
   - Enviado `/sitemap.xml` en Search Console (`Correcto`, **3** páginas descubiertas).
-- [ ] **3.5 Bing Webmaster Tools, UptimeRobot y Lighthouse móvil:**
-  - Iniciar sesión en `https://www.bing.com/webmasters` e importar desde Google Search Console (el botón OAuth requiere interacción manual en el navegador).
-  - Iniciar sesión en `https://dashboard.uptimerobot.com/login` (o `cron-job.org`) y crear los 3 monitores HTTP cada 14 min.
-  - Ejecutar Lighthouse móvil (`>= 95` SEO).
+- [x] **3.5 Bing Webmaster Tools y UptimeRobot completados (`14/12`):**
+  - Importada `https://cafeteria-sistema.vercel.app/` en **Bing Webmaster Tools** desde Google Search Console y enviado `https://cafeteria-sistema.vercel.app/sitemap.xml` (**Status: `Success`, `3` URLs descubiertas**).
+  - Creados en **UptimeRobot** (`dashboard.uptimerobot.com/monitors`) los 3 monitores HTTP cada **5 minutos** (`Up`):
+    1. `CoffePlace Backend API` (`https://coffee-backend-nx9y.onrender.com/api/v1/products`)
+    2. `CoffePlace MCP Server` (`https://coffee-mcp-server-nf3q.onrender.com/healthz`)
+    3. `CoffePlace MCP Client` (`https://coffee-mcp-client.onrender.com/healthz`)
+- [ ] **3.6 Auditoría Lighthouse móvil (`>= 95` SEO).**
 
 ---
 
