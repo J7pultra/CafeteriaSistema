@@ -70,7 +70,7 @@
 - [x] **3.5 Bing Webmaster Tools y UptimeRobot completados (`14/12`):**
   - Importada `https://cafeteria-sistema.vercel.app/` en **Bing Webmaster Tools** desde Google Search Console y enviado `https://cafeteria-sistema.vercel.app/sitemap.xml` (**Status: `Success`, `3` URLs descubiertas**).
   - Creados en **UptimeRobot** (`dashboard.uptimerobot.com/monitors`) los 3 monitores HTTP cada **5 minutos** (`Up`):
-    1. `CoffePlace Backend API` (`https://coffee-backend-nx9y.onrender.com/api/v1/products`)
+    1. `https://coffee-backend-nx9y.onrender.com/swagger-ui/index.html`
     2. `CoffePlace MCP Server` (`https://coffee-mcp-server-nf3q.onrender.com/healthz`)
     3. `CoffePlace MCP Client` (`https://coffee-mcp-client.onrender.com/healthz`)
 - [ ] **3.6 Auditoría Lighthouse móvil (`>= 95` SEO).**
