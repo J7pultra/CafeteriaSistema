@@ -1,20 +1,20 @@
-# Documentación Completa: SEO, GEO, Indexación y Visibilidad Local — Sistema Café (`CoffePlace`)
+# Documentación Completa: SEO, GEO, Indexación y Visibilidad Local — `CafeteriaHuertas`
 
-**Proyecto:** Sistema Café (`J7pultra/CafeteriaSistema`)  
-**URL en Producción:** `https://cafeteria-sistema.vercel.app/`  
+**Proyecto:** Sistema Café / CafeteriaHuertas (`J7pultra/CafeteriaSistema`)  
+**URL Principal en Producción:** `https://cafeteriahuertas.vercel.app/` *(alias anterior activo: `https://cafeteria-sistema.vercel.app/`)*  
 **Responsable:** Juan Pablo Huertas Abarca  
-**Fecha de consolidación:** 15 de diciembre de 2026  
+**Fecha de actualización:** 15 de diciembre de 2026  
 
 ---
 
-## 1. Objetivo y Resultado Verificado
+## 1. Objetivo y Evolución Verificada
 
-El objetivo fue posicionar la aplicación web **Sistema Café** en buscadores tradicionales (**Google**, **Bing**), mapas locales (**Google Business Profile**, **Bing Places**) y motores generativos (**GEO**) sin costo de infraestructura (`$0/mes`), de modo que al buscar la marca o consultas locales como *"¿Dónde comprar café en Cuenca?"* o *"CoffePlace"* apareciera tanto el sitio web desplegado en Vercel como la ficha del negocio en Cuenca.
+El objetivo fue posicionar la aplicación web en buscadores tradicionales (**Google**, **Bing**), mapas locales (**Google Business Profile**, **Bing Places**) y motores generativos (**GEO / Google AI Overviews**) sin costo de infraestructura (`$0/mes`).
 
-### Resultado comprobado en Google Search (`15 dic 2026`)
-Al buscar `CoffePlace` en Google desde Cuenca, el dominio `https://cafeteria-sistema.vercel.app` ya aparece **indexado orgánicamente** con el título **`CoffePlace · Sistema Café — Cafetería en Cuenca y Pedidos ...`** junto al panel lateral de **Google Business Profile**:
-
-![Google Search mostrando CoffePlace Sistema Café ya indexado](evidencias/10-google-search-coffeplace-indexado.png)
+### Hallazgo del `15 dic 2026` y migración de marca (`CoffePlace` → `CafeteriaHuertas`)
+1. Con la marca inicial `CoffePlace` en `cafeteria-sistema.vercel.app`, las pruebas sin personalización (`pws=0`) demostraron que Google autocorregía `CoffePlace` a **`Coffee Place`**, mostrando directorios antiguos (`Worldorgs`, `Tripadvisor`) en otras computadoras y ocultando el sitio web salvo al forzar *"Buscar, en cambio, CoffePlace"* (donde sí salía `#1` y en *Visión general creada por IA*, evidencia `11`).
+2. Para eliminar la colisión con el término genérico *"Coffee Place"*, el **`15 dic 2026`** se unificó toda la identidad, el código frontend, Vercel, Google Business Profile, Search Console y Bing Webmaster Tools bajo la marca propia **`CafeteriaHuertas`** y el dominio **`https://cafeteriahuertas.vercel.app/`**.
+3. Minutos después del cambio, al buscar `CafeteriaHuertas` sin personalización (`pws=0`), la **Visión general creada por IA** de Google ya muestra la ficha de **`CafeteriaHuertas`** en primer lugar con dirección, horarios, oferta y botones de **Llamar / Cómo llegar / Sitio web** (`evidencias/12-google-ai-overview-cafeteriahuertas.png`). El dominio `https://cafeteriahuertas.vercel.app/` quedó recién descubierto en Search Console y está a la espera de completar su primera indexación web orgánica.
 
 ---
 
@@ -22,13 +22,13 @@ Al buscar `CoffePlace` en Google desde Cuenca, el dominio `https://cafeteria-sis
 
 | Plataforma / Página | URL de la Plataforma | Qué se hizo exactamente | Cómo se implementó y resultado |
 |---|---|---|---|
-| **Vercel** *(Hobby Free Tier)* | `vercel.com` (`https://cafeteria-sistema.vercel.app/`) | Despliegue continuo del frontend SPA (`React 19 + Vite`, raíz `frontend`). | Conectado a `main` de GitHub con variables `VITE_API_BASE_URL` y `VITE_MCP_BASE_URL` apuntando a Render; reglas de enrutamiento y caché en `vercel.json`. |
-| **Render** *(Free Tier Docker)* + **Neon** + **Key Value** | `render.com`, `neon.tech` | Hosting gratuito para `coffee-backend` (Spring Boot), `coffee-mcp-server` (Spring AI), `coffee-mcp-client` (Python Starlette), PostgreSQL 18 (Neon) y Redis/Valkey. | Ajuste de puertos `${PORT}`, límites de RAM (`-Xmx320m` / `-Xmx256m`, `STT_ENABLED=false`), pool HikariCP para Neon y timeouts SSE ampliados (`45s`/`75s`) para cold starts. |
-| **Google Search Console** | `search.google.com/search-console` | Verificación de dominio, envío de mapa del sitio e inspección en vivo con Googlebot. | Verificada la propiedad `https://cafeteria-sistema.vercel.app/` mediante etiqueta HTML `<meta name="google-site-verification" ...>` en `index.html` (`558abd9`). Enviado `/sitemap.xml` (**Correcto**, **3** páginas descubiertas). Ejecutada inspección **`PROBAR URL PUBLICADA`** (`14 dic 2026, 12:13`): *"La URL está disponible para Google / La página se puede indexar"*. |
-| **Google Rich Results Test** | `search.google.com/test/rich-results` | Auditoría oficial de datos estructurados JSON-LD. | Analizada la URL en producción (`14 dic 2026, 11:45:48`), validando **`CoffePlace — Sistema Café`** sin errores críticos (`Empresas locales` + `Organización`). |
-| **Google Business Profile** | `google.com/local/business/...` | Vinculación de la ficha comercial local **`CoffePlace`** (`Antonio Vega Muñoz, 010101 Cuenca`) con la web. | Se editó el perfil en Brave y se guardó/publicó **`Sitio web: https://cafeteria-sistema.vercel.app/`**. *(Nota: cambios en descripción, teléfono `0987454064` y enlace `/store` quedaron sujetos a moderación de Google; el sitio web sí persistió publicado).* |
-| **Microsoft Bing Webmaster Tools** | `bing.com/webmasters` | Alta del sitio y envío de sitemap para el índice de Bing (usado también por asistentes como Copilot). | Propiedad `https://cafeteria-sistema.vercel.app/` importada directamente desde Google Search Console. Enviado `https://cafeteria-sistema.vercel.app/sitemap.xml` (**Status: `Success`**, **`3` URLs descubiertas**, `0` errores, `12/14/2026`). |
-| **Microsoft Bing Places** | `bing.com/forbusiness` | Creación de ficha local **`CafePlace`** para resultados y mapas de Microsoft/Bing. | Registrada dirección (`Vega Muñoz, Cuenca, Azuay 010101, Ecuador`), teléfono `0987454064`, categoría `Cafetería` y sitio web `https://cafeteria-sistema.vercel.app/`. Quedó en estado **`Comprobación en curso`** a la espera del PIN de verificación. |
+| **Vercel** *(Hobby Free Tier)* | `vercel.com` (`https://cafeteriahuertas.vercel.app/`) | Despliegue continuo del frontend SPA (`React 19 + Vite`, raíz `frontend`) y dominio principal de marca. | Conectado a `main` de GitHub (`tws-e108/cafeteria-sistema`) con ambos dominios activos (`cafeteriahuertas.vercel.app` + `cafeteria-sistema.vercel.app`), apuntando `canonical` a `https://cafeteriahuertas.vercel.app/`. |
+| **Render** *(Free Tier Docker)* + **Neon** + **Key Value** | `render.com`, `neon.tech` | Hosting gratuito para `coffee-backend` (Spring Boot), `coffee-mcp-server` (Spring AI), `coffee-mcp-client` (Python Starlette), PostgreSQL 18 (Neon) y Redis/Valkey. | CORS global abierto (`*`) en `SecurityConfig.java`, límites de RAM (`-Xmx320m` / `-Xmx256m`, `STT_ENABLED=false`), pool HikariCP para Neon y timeouts SSE ampliados (`45s`/`75s`). |
+| **Google Search Console** | `search.google.com/search-console` | Verificación de `cafeteria-sistema.vercel.app` y de la nueva propiedad **`https://cafeteriahuertas.vercel.app/`** + envío de sitemaps. | Verificada automáticamente con `<meta name="google-site-verification" ...>` (`7ec07ad`). Enviado `/sitemap.xml` en `cafeteriahuertas.vercel.app` (**Correcto**, **3** páginas descubiertas; estado inicial: *"Descubierta: actualmente sin indexar"*). *(Nota: el `15 dic 2026` se alcanzó la cuota diaria de `"Solicitar indexación"` manual).* |
+| **Google Rich Results Test** | `search.google.com/test/rich-results` | Auditoría oficial de datos estructurados JSON-LD en producción. | Analizada `https://cafeteriahuertas.vercel.app/` (`15 dic 2026, 12:40:54`), validando **2 elementos válidos**: `Empresas locales` (`CafeteriaHuertas`) + `Organización`. |
+| **Google Business Profile** | `google.com/local/business/18105685188534974513` | Actualización completa de la ficha local a **`CafeteriaHuertas`** (`Vega Muñoz, 010101 Cuenca`). | Aprobados y publicados en vivo: nombre **`CafeteriaHuertas`**, descripción completa, teléfono `098 745 4064`, sitio web `https://cafeteriahuertas.vercel.app/`, vínculo del menú `/store`, horarios (L–V `07:00–22:00`, S–D `08:00–21:00`) y menú de 3 productos (`Cappuccino Tradicional $3.50`, `Espresso Doble de Especialidad $2.75`, `Croissant Artesanal $2.75`). |
+| **Microsoft Bing Webmaster Tools** | `bing.com/webmasters` | Alta, verificación y envío rápido de URLs para **`https://cafeteriahuertas.vercel.app/`** (Bing y Copilot). | Propiedad verificada el `15 dic 2026` mediante `<meta name="msvalidate.01" content="7E330EF23C5D7C28BD222057E59A771A" />`. Enviado `https://cafeteriahuertas.vercel.app/sitemap.xml` (**Success**) y enviadas las **3 URLs** (`/`, `/store`, `/chat`) en *URL Submission*. |
+| **Microsoft Bing Places** | `bing.com/forbusiness` | Creación de ficha local para resultados y mapas de Microsoft/Bing. | Registrada inicialmente como `CafePlace` (`Vega Muñoz, Cuenca`, `0987454064`). Permanece bloqueada en **`Comprobación en curso`** a la espera del PIN de verificación antes de permitir renombrar a `CafeteriaHuertas`. |
 | **UptimeRobot** | `dashboard.uptimerobot.com/monitors` | Mitigación de reposo (*cold start*) en Render Free cada 5 minutos. | Creados **3 monitores HTTP** cada 5 min (`coffee-backend-nx9y.onrender.com`, `coffee-mcp-client.onrender.com/healthz`, `coffee-mcp-server-nf3q.onrender.com/healthz`). Verificados **`3 Up` / `0 Down` / `0 Paused`**. |
 | **GitHub + GitHub Actions** | `github.com/J7pultra/CafeteriaSistema` | Control de versiones, disparo de deploys y pipeline CI. | Corrección de tests en Linux/Node (`467072b`) + tests de `RouteSeo` (`ae39aa6`) dejando 4/4 jobs en verde en CI/CD. |
 
@@ -37,35 +37,36 @@ Al buscar `CoffePlace` en Google desde Cuenca, el dominio `https://cafeteria-sis
 ## 3. Cambios Técnicos Implementados en el Código (Cómo se hizo por dentro)
 
 ### 3.1 Metadatos base, Verificación y Datos Estructurados (`frontend/index.html`)
-1. **Idioma y verificación:** `<html lang="es">` y `<meta name="google-site-verification" content="Z80IyjKjgMmzu1jyzb3RcQf3YZ-WSINSLlRrzSJvceo" />` para aprobar Google Search Console.
-2. **Identidad unificada (NAP):** Se corrigió cualquier nombre temporal (commit `154911b`) y se unificó la marca visible como **`CoffePlace · Sistema Café — Cafetería en Cuenca y Pedidos Online`**, acompañada de `<link rel="canonical" href="https://cafeteria-sistema.vercel.app/" />`, `description`, `keywords`, `robots="index, follow"` y **OpenGraph** (`og:type`, `og:locale="es_EC"`, `og:url`, `og:title`, `og:description`).
-3. **JSON-LD `CafeOrCoffeeShop`:**
-   - Nombre comercial (`CoffePlace — Sistema Café`, `alternateName: "CoffePlace"`), rango de precios (`$$`), especialidades (`servesCuisine`).
-   - Ubicación exacta (`PostalAddress` en `Antonio Vega Muñoz, 010101 Cuenca, Azuay, EC`) y coordenadas (`GeoCoordinates`: `-2.9001285`, `-79.0058965`).
+1. **Idioma y verificación:** `<html lang="es">`, `<meta name="google-site-verification" content="Z80IyjKjgMmzu1jyzb3RcQf3YZ-WSINSLlRrzSJvceo" />` (Google Search Console) y `<meta name="msvalidate.01" content="7E330EF23C5D7C28BD222057E59A771A" />` (Bing Webmaster Tools).
+2. **Identidad unificada (`CafeteriaHuertas`):** Marca unificada en toda la UI (`Layout.tsx`, `Sidebar.tsx`, `LoginPage.tsx`, `ChatPage.tsx`, `FloatingChatWidget.tsx`, `CustomerStorePage.tsx`) y metadatos (`title`, `canonical="https://cafeteriahuertas.vercel.app/"`, `description`, `keywords`, `robots="index, follow"`, OpenGraph `es_EC`).
+3. **HTML semántico inicial en `<div id="root">`:** Resumen legible por rastreadores sin esperar a la API de Render (`<h1>CafeteriaHuertas...</h1>`, oferta de productos, precios, horarios, dirección, teléfono y enlaces a `/store` y `/chat`), reemplazado al montar React 19.
+4. **JSON-LD `CafeOrCoffeeShop`:**
+   - Nombre comercial (`CafeteriaHuertas`, `alternateName`: `["Cafetería Huertas", "CafeteriaHuertas Cuenca"]`), teléfono `+593987454064`, rango de precios (`$$`), métodos de pago y especialidades (`servesCuisine`).
+   - Ubicación (`PostalAddress` en `Antonio Vega Muñoz, 010101 Cuenca, Azuay, EC`), coordenadas (`-2.9001285`, `-79.0058965`) y `hasMap`.
    - Horarios estructurados (`openingHoursSpecification`: Lun–Vie `07:00–22:00`, Sáb–Dom `08:00–21:00`).
    - Catálogo estructurado (`hasMenu` → `MenuSection` → `MenuItem` con `Offer` en `USD` para `Cappuccino Tradicional`, `Espresso Doble de Especialidad` y `Croissant Artesanal`).
-4. **JSON-LD `FAQPage` (orientado a GEO):**
-   - Preguntas y respuestas directas sobre horario de atención, catálogo online (`/store`) y métodos de pago, facilitando que buscadores e IA citen datos verificables.
+5. **JSON-LD `FAQPage` (orientado a GEO):**
+   - Preguntas y respuestas directas para **`CafeteriaHuertas`**: *"¿Qué vende CafeteriaHuertas en Cuenca?"*, horario de atención, catálogo online (`/store`), asistente (`/chat`) y métodos de pago.
 
 ### 3.2 SEO Dinámico por Ruta para SPA (`RouteSeo.tsx` + `App.tsx`)
 En una aplicación *Single Page Application* (React Router), todas las rutas comparten inicialmente el mismo `index.html`. Para evitar títulos y etiquetas duplicadas:
-- Se creó [RouteSeo.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/components/common/RouteSeo.tsx) y se montó dentro de `App.tsx`.
+- Se creó [RouteSeo.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/components/common/RouteSeo.tsx) con `SITE_ORIGIN = 'https://cafeteriahuertas.vercel.app'` y se montó dentro de `App.tsx`.
 - Usando `useLocation().pathname`, actualiza en tiempo real `<title>`, `<meta name="description">`, `og:title`, `og:description`, `og:url`, `<link rel="canonical">` y `<meta name="robots">`:
-  - **Rutas públicas indexables (`index, follow`):** `/`, `/store`, `/chat` (con títulos y descripciones propios).
+  - **Rutas públicas indexables (`index, follow`):** `/`, `/store`, `/chat` (con títulos y descripciones propios de `CafeteriaHuertas`).
   - **Rutas transaccionales o privadas (`noindex, nofollow`):** `/login`, `/carritocliente`, `/my-orders` y cualquier ruta administrativa (`/dashboard`, `/orders`, `/catalog`, etc.).
 
 ### 3.3 Rastreo e Indexación (`robots.txt`, `sitemap.xml` y `vercel.json`)
-- **[robots.txt](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/public/robots.txt):** Permite rastrear el sitio público (`Allow: /`), bloquea paneles internos (`/dashboard`, `/audit-logs`, `/customers`, `/baristas`, `/orders`, `/catalog`) y apunta explícitamente a `Sitemap: https://cafeteria-sistema.vercel.app/sitemap.xml`.
-- **[sitemap.xml](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/public/sitemap.xml):** Declara las **3 URLs públicas** (`/`, `/store`, `/chat`) con frecuencia y prioridad.
+- **[robots.txt](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/public/robots.txt):** Permite rastrear el sitio público (`Allow: /`), bloquea paneles internos (`/dashboard`, `/audit-logs`, `/customers`, `/baristas`, `/orders`, `/catalog`) y apunta explícitamente a `Sitemap: https://cafeteriahuertas.vercel.app/sitemap.xml`.
+- **[sitemap.xml](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/public/sitemap.xml):** Declara las **3 URLs públicas** bajo `https://cafeteriahuertas.vercel.app/` (`/`, `/store`, `/chat`) con frecuencia y prioridad.
 - **[vercel.json](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/vercel.json):**
   - Excluye `robots.txt`, `sitemap.xml`, `favicon.svg`, `icons.svg` y `assets/` de la regla rewrite hacia `/index.html`, garantizando que Googlebot/Bingbot reciban `text/plain` y `application/xml` reales (`HTTP 200`) y no HTML.
   - Agrega políticas `Cache-Control` (`max-age=31536000, immutable` en `/assets/`, `86400` en SVG y `3600` en `sitemap.xml`/`robots.txt`) y cabeceras de seguridad (`X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`).
 
 ### 3.4 Contenido Semántico Visible, Rendimiento Móvil y Pruebas
-- **[CustomerStorePage.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/pages/CustomerStorePage.tsx):** Se añadió una sección visible con **Horarios de Atención, Ubicación (`CoffePlace · Antonio Vega Muñoz, 010101 Cuenca, Ecuador`) y Preguntas Frecuentes** coherente con el JSON-LD, además de carga diferida de imágenes (`loading="lazy"`, `decoding="async"`).
+- **[CustomerStorePage.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/pages/CustomerStorePage.tsx):** Sección visible con **Horarios de Atención, Ubicación (`CafeteriaHuertas · Antonio Vega Muñoz, 010101 Cuenca, Ecuador`) y Preguntas Frecuentes** (incluyendo *"¿Qué vende CafeteriaHuertas en Cuenca?"*) coherente con el JSON-LD, además de carga diferida de imágenes (`loading="lazy"`, `decoding="async"`).
 - **Diseño 100% Responsivo (`d34e93f`):** Corrección de menú móvil, grillas y modales para eliminar desbordamientos horizontales en `375×812` (`scrollWidth === 375`), condición clave para la indexación *mobile-first* de Google.
 - **Tolerancia a *cold starts* (`f074a38`):** Timeouts SSE/REST aumentados a `45s`/`75s` en `chatService.ts`.
-- **Tests automatizados ([routeSeo.test.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/test/routeSeo.test.tsx)):** Pruebas con Vitest verificando `index, follow` + `canonical` en `/store` y `noindex, nofollow` en `/dashboard`.
+- **Tests automatizados ([routeSeo.test.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/test/routeSeo.test.tsx), [auth.test.tsx](file:///c:/Users/Usuario/OneDrive/Desktop/TWS/SistemaCafe/frontend/src/test/auth.test.tsx)):** Pruebas con Vitest (`40/40` tests pasando) verificando `CafeteriaHuertas`, `index, follow` + `canonical` en `/store` y `noindex, nofollow` en `/dashboard`.
 
 ---
 
@@ -87,6 +88,10 @@ En una aplicación *Single Page Application* (React Router), todas las rutas com
 | `8bd376b` | 2026-12-14 | Registro de Bing Webmaster Tools y monitores UptimeRobot en el plan |
 | `aabaa8c` | 2026-12-14 | Documentación del endpoint backend monitoreado en UptimeRobot |
 | `c793b66` | 2026-12-14 | Carpeta `docs/evidencias/` (`01` a `09`) y `docs/EVIDENCIAS_DESPLIEGUE_SEO.md` |
+| `b91f8fc` | 2026-12-15 | Consolidación de `docs/DOCUMENTACION_COMPLETA_SEO_GEO.md` |
+| `3decb98` | 2026-12-15 | Unificación inicial de entidad `CoffePlace`, `FAQPage` ampliado y HTML semántico inicial en `#root` |
+| `d301bd2` | 2026-12-15 | Renombre completo de marca a **`CafeteriaHuertas`** y dominio **`https://cafeteriahuertas.vercel.app/`** |
+| `7ec07ad` | 2026-12-15 | Etiqueta `<meta name="msvalidate.01">` para verificación de `cafeteriahuertas.vercel.app` en Bing |
 
 ---
 
@@ -94,20 +99,40 @@ En una aplicación *Single Page Application* (React Router), todas las rutas com
 
 Todas las capturas viven en [docs/evidencias/](evidencias) y están detalladas también en [EVIDENCIAS_DESPLIEGUE_SEO.md](EVIDENCIAS_DESPLIEGUE_SEO.md):
 - `01-google-search-console-disponible.png` — Inspección URL en tiempo real (*"La URL está disponible para Google"*).
-- `02-google-rich-results-test.png` — Prueba de Resultados Enriquecidos (*1 elemento válido: `CoffePlace — Sistema Café`*).
+- `02-google-rich-results-test.png` — Prueba de Resultados Enriquecidos inicial.
 - `03-bing-webmaster-tools-sitemap.png` — Bing Webmaster Tools (`sitemap.xml` `Success`, `3` URLs).
 - `04-uptimerobot-monitores-up.png` — UptimeRobot (`3 Up / 0 Down`).
-- `05-google-business-coffeplace.png` — Google Search Local Pack (`CoffePlace · Cafetería · Antonio Vega Muñoz`).
+- `05-google-business-coffeplace.png` — Google Search Local Pack inicial.
 - `06-bing-places-cafeplace.png` — Bing Lugares para Empresas (`CafePlace`, `Comprobación en curso`).
 - `07-vercel-produccion-tienda.png` — Catálogo público en Vercel (`/store`).
 - `08-google-search-console-sitemaps.png` — Search Console Sitemaps (`/sitemap.xml` `Correcto`).
 - `09-vercel-produccion-inicio.png` — Asistente IA en producción consultando inventario en vivo vía MCP.
-- `10-google-search-coffeplace-indexado.png` — Aparición real indexada en Google Search para `CoffePlace`.
+- `10-google-search-coffeplace-indexado.png` — Aparición indexada inicial en Google Search.
+- `11-google-ai-overview-coffeplace.png` — Google AI Overview respondiendo con datos exactos antes del renombre (`CoffePlace que vende`).
+- `12-google-ai-overview-cafeteriahuertas.png` — Google AI Overview mostrando **`CafeteriaHuertas`** en 1.º lugar sin personalización (`pws=0`).
 
 ---
 
-## 6. Únicos Pendientes Menores de Seguimiento
+## 6. Tareas Pendientes para Mañana (`16 dic 2026`)
 
-1. **Bing Places (`CafePlace`):** ingresar el PIN de verificación cuando llegue para pasar de `Comprobación en curso` a ficha verificada.
-2. **Google Business Profile (`CoffePlace`):** una vez avance la moderación/verificación de Google, confirmar horario (`07:00–22:00` L–V / `08:00–21:00` S–D) y teléfono `0987454064`.
-3. **Auditoría PageSpeed / Lighthouse móvil:** capturar puntaje oficial de rendimiento/SEO móvil como respaldo adicional.
+> [!IMPORTANT]
+> **Regla crítica:** **No volver a cambiar el nombre (`CafeteriaHuertas`) ni el dominio (`https://cafeteriahuertas.vercel.app/`)**. Cada cambio reinicia el reloj de rastreo e indexación en Google desde cero.
+
+1. **Google Search Console — Solicitar indexación de `https://cafeteriahuertas.vercel.app/` (prioridad alta):**
+   - Entrar a [Google Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fcafeteriahuertas.vercel.app%2F) una vez se reinicie la cuota diaria.
+   - En **Inspección de URLs**, probar y pulsar **Solicitar indexación** para:
+     - `https://cafeteriahuertas.vercel.app/`
+     - `https://cafeteriahuertas.vercel.app/store`
+     - `https://cafeteriahuertas.vercel.app/chat`
+   - También volver a solicitar indexación para `https://cafeteria-sistema.vercel.app/` para que Google actualice su `canonical` hacia `https://cafeteriahuertas.vercel.app/`.
+2. **Verificar indexación pública (`pws=0`) tras el rastreo:**
+   - Probar `site:cafeteriahuertas.vercel.app` en Google (hasta que aparezcan `/` y `/store`).
+   - Probar `CafeteriaHuertas` y `CafeteriaHuertas que vende` desde una ventana incógnita o en otra PC para confirmar que ya aparecen los resultados orgánicos web y la *Visión general creada por IA* sin necesidad de corregir *"Cafeteria Huertas"*.
+3. **Fortalecer la autoridad externa (Off-Page SEO / GEO) de `CafeteriaHuertas`:**
+   - Actualizar la descripción / `About` / `README.md` del repositorio GitHub `J7pultra/CafeteriaSistema` para que enlace a `https://cafeteriahuertas.vercel.app/` con el nombre exacto **`CafeteriaHuertas`**.
+   - Conseguir al menos **3 a 5 reseñas reales** en la ficha de Google Maps de **`CafeteriaHuertas`** (mencionando `CafeteriaHuertas` y productos como cappuccino o croissant) y subir fotos reales del local/menú.
+   - Opcional: vincular perfiles sociales (Instagram / Facebook) en Google Business Profile usando el nombre **`CafeteriaHuertas`**.
+4. **Bing Places (`CafePlace` → `CafeteriaHuertas`):**
+   - Revisar si llegó el PIN de verificación de Microsoft Bing Places (correo/postal). Una vez verificado, actualizar el nombre de la ficha de `CafePlace` a **`CafeteriaHuertas`** y su sitio web a `https://cafeteriahuertas.vercel.app/`.
+5. **Auditoría PageSpeed / Lighthouse móvil:**
+   - Ejecutar PageSpeed Insights sobre `https://cafeteriahuertas.vercel.app/` y guardar captura de respaldo de rendimiento/SEO móvil.
