@@ -25,12 +25,17 @@
       {
         "@context": "https://schema.org",
         "@type": "CafeOrCoffeeShop",
-        "name": "CoffePlace — Sistema Café",
-        "alternateName": "CoffePlace",
+        "name": "CoffePlace",
+        "alternateName": ["CoffePlace — Sistema Café", "Sistema Café"],
         "url": "https://cafeteria-sistema.vercel.app/",
-        "description": "CoffePlace (Sistema Café): cafetería de especialidad en Cuenca con catálogo en línea, bebidas calientes, frías, desayunos y repostería artesanal.",
-        "servesCuisine": ["Café de especialidad", "Bebidas calientes", "Bebidas frías", "Repostería", "Desayunos"],
+        "mainEntityOfPage": "https://cafeteria-sistema.vercel.app/",
+        "telephone": "+593987454064",
+        "description": "CoffePlace (Sistema Café) es una cafetería de especialidad en Cuenca, Ecuador, que vende bebidas calientes, café frío, repostería artesanal, desayunos y snacks con pedidos en línea y asistente virtual.",
+        "servesCuisine": ["Café de especialidad", "Bebidas calientes", "Bebidas frías", "Repostería artesanal", "Desayunos", "Snacks"],
         "priceRange": "$$",
+        "currenciesAccepted": "USD",
+        "paymentAccepted": "Efectivo, Tarjeta de crédito, Tarjeta de débito, Transferencia bancaria",
+        "hasMap": "https://www.google.com/maps/search/?api=1&query=-2.9001285,-79.0058965",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "Antonio Vega Muñoz",
@@ -60,11 +65,11 @@
         ],
         "hasMenu": {
           "@type": "Menu",
-          "name": "Menú de Cafetería Sistema Café",
+          "name": "Menú de CoffePlace — Sistema Café",
           "hasMenuSection": [
             {
               "@type": "MenuSection",
-              "name": "Bebidas y Café de Especialidad",
+              "name": "Bebidas Calientes y Café de Especialidad",
               "hasMenuItem": [
                 {
                   "@type": "MenuItem",
@@ -82,7 +87,7 @@
             },
             {
               "@type": "MenuSection",
-              "name": "Repostería Artesanal",
+              "name": "Repostería Artesanal, Desayunos y Snacks",
               "hasMenuItem": [
                 {
                   "@type": "MenuItem",
@@ -103,26 +108,34 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "¿Cuál es el horario de atención de Sistema Café?",
+            "name": "¿Qué vende CoffePlace en Cuenca?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Atendemos de lunes a viernes de 07:00 a 22:00, y sábados y domingos de 08:00 a 21:00 en Cuenca, Ecuador."
+              "text": "CoffePlace (Sistema Café) vende café de especialidad, bebidas calientes (como Cappuccino Tradicional a $3.50 y Espresso Doble de Especialidad a $2.75), bebidas frías, repostería artesanal (como Croissant Artesanal a $2.75), desayunos y snacks en Antonio Vega Muñoz, Cuenca, y en su tienda en línea https://cafeteria-sistema.vercel.app/store."
             }
           },
           {
             "@type": "Question",
-            "name": "¿Dónde comprar café de especialidad y hacer pedidos en línea?",
+            "name": "¿Cuál es el horario de atención de CoffePlace?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Puedes revisar el menú actualizado y realizar pedidos en línea directamente en https://cafeteria-sistema.vercel.app/store."
+              "text": "CoffePlace atiende de lunes a viernes de 07:00 a 22:00, y sábados y domingos de 08:00 a 21:00 en Antonio Vega Muñoz, 010101 Cuenca, Ecuador."
             }
           },
           {
             "@type": "Question",
-            "name": "¿Qué productos y métodos de pago acepta Sistema Café?",
+            "name": "¿Dónde comprar café de especialidad y hacer pedidos en línea en CoffePlace?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Ofrecemos bebidas calientes, bebidas frías, repostería artesanal, desayunos y snacks con pago en efectivo, tarjeta o transferencia."
+              "text": "Puedes revisar el menú actualizado de CoffePlace y realizar pedidos en línea directamente en https://cafeteria-sistema.vercel.app/store o consultar con el asistente virtual en https://cafeteria-sistema.vercel.app/chat."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué métodos de pago acepta CoffePlace?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "CoffePlace acepta pagos en efectivo, tarjeta de crédito o débito y transferencia bancaria para consumo en local y pedidos en línea."
             }
           }
         ]
@@ -135,8 +148,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
-    <!-- Contenedor de montaje de React 19 y punto de entrada ES Module administrado por Vite -->
-    <div id="root"></div>
+    <!-- Contenedor de montaje de React 19 con contenido semántico inicial para rastreadores y motores IA (GEO) -->
+    <div id="root">
+      <main style="max-width:860px;margin:0 auto;padding:24px;font-family:'Plus Jakarta Sans',sans-serif;color:#1f2937;">
+        <h1>CoffePlace (Sistema Café) — Cafetería de Especialidad en Cuenca</h1>
+        <p>
+          <strong>CoffePlace</strong> es una cafetería ubicada en <strong>Antonio Vega Muñoz, 010101 Cuenca, Ecuador</strong>,
+          con tienda en línea para consultar precios en tiempo real y realizar pedidos con retiro en barra o atención en mesa.
+        </p>
+        <section>
+          <h2>¿Qué vende CoffePlace?</h2>
+          <ul>
+            <li><strong>Bebidas Calientes y Café de Especialidad:</strong> Cappuccino Tradicional ($3.50), Espresso Doble de Especialidad ($2.75) y preparaciones artesanales.</li>
+            <li><strong>Bebidas Frías:</strong> Opciones refrescantes de café frío y especialidades de temporada.</li>
+            <li><strong>Repostería Artesanal, Desayunos y Snacks:</strong> Croissant Artesanal ($2.75), panadería fresca, desayunos y acompañamientos.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Horarios, Contacto y Pedidos Online</h2>
+          <p>Lunes a Viernes: 07:00 – 22:00 | Sábados y Domingos: 08:00 – 21:00</p>
+          <p>Dirección: Antonio Vega Muñoz, 010101 Cuenca, Azuay, Ecuador · Teléfono: 0987454064</p>
+          <p>Métodos de pago: Efectivo, tarjeta de crédito/débito y transferencia bancaria.</p>
+          <nav>
+            <a href="/store">Ver catálogo y menú completo</a> ·
+            <a href="/chat">Consultar al Asistente Virtual</a>
+          </nav>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -550,10 +550,18 @@ export const CustomerStorePage: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
             <div>
               <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
+                ¿Qué vende CoffePlace en Cuenca?
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                En CoffePlace (Sistema Café) vendemos café de especialidad, bebidas calientes, bebidas frías, repostería artesanal, desayunos y snacks con precios en vivo y pedidos en línea.
+              </p>
+            </div>
+            <div>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
                 ¿Dónde comprar café abierto ahora en Cuenca?
               </h3>
               <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                En CoffePlace (Sistema Café, Antonio Vega Muñoz) puedes consultar disponibilidad y precios en vivo desde nuestro catálogo online o retirar en barra.
+                En CoffePlace (Antonio Vega Muñoz, 010101 Cuenca) puedes consultar disponibilidad y precios en vivo desde nuestro catálogo online o retirar en barra.
               </p>
             </div>
             <div>
@@ -561,7 +569,7 @@ export const CustomerStorePage: React.FC = () => {
                 ¿Qué métodos de pago aceptan para pedidos online?
               </h3>
               <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                Aceptamos pago en efectivo, tarjeta o transferencia bancaria al confirmar tu carrito, con acumulación automática de puntos de lealtad.
+                CoffePlace acepta pago en efectivo, tarjeta o transferencia bancaria al confirmar tu carrito, con acumulación automática de puntos de lealtad.
               </p>
             </div>
           </div>
