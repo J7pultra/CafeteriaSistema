@@ -134,8 +134,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <CoffeeIcon size={20} />
             </div>
             <div className="sidebar-brand-text">
-              <h1 className="brand-title">Sistema Café</h1>
-              <span className="brand-subtitle">Gestión de Cafetería</span>
+              <h1 className="brand-title">CafeteriaHuertas</h1>
+              <span className="brand-subtitle">Cafetería de Especialidad</span>
             </div>
           </div>
 

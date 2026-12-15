@@ -7,4 +7,4 @@ Disallow: /baristas
 Disallow: /orders
 Disallow: /catalog
 
-Sitemap: https://cafeteria-sistema.vercel.app/sitemap.xml
+Sitemap: https://cafeteriahuertas.vercel.app/sitemap.xml

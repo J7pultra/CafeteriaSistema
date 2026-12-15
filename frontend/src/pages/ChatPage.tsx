@@ -56,7 +56,7 @@ export const ChatPage: React.FC = () => {
     : {
         title: 'Soporte y Atención',
         subtitle: 'Consulta de menú, recomendaciones y estado de tus pedidos',
-        welcome: `¡Hola${user?.username ? ` ${user.username}` : ''}! Qué gusto tenerte en Sistema Café. ¿Qué se te antoja hoy? Puedo recomendarte bebidas, postres o revisar cómo va tu pedido.`,
+        welcome: `¡Hola${user?.username ? ` ${user.username}` : ''}! Qué gusto tenerte en CafeteriaHuertas. ¿Qué se te antoja hoy? Puedo recomendarte bebidas, postres o revisar cómo va tu pedido.`,
         suggestions: [
           '¿Qué bebidas calientes tienen disponibles?',
           'Opciones de repostería artesanal',

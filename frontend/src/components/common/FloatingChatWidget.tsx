@@ -47,7 +47,7 @@ export const FloatingChatWidget: React.FC = () => {
         badge: 'Administración',
         buttonLabel: 'Asistente',
         welcome:
-          '¡Hola! ¿Cómo va todo? Soy tu apoyo en operaciones de Sistema Café. Si quieres revisar el inventario, ver cómo van las ventas o chequear algún pedido, dime y lo vemos juntos.',
+          '¡Hola! ¿Cómo va todo? Soy tu apoyo en operaciones de CafeteriaHuertas. Si quieres revisar el inventario, ver cómo van las ventas o chequear algún pedido, dime y lo vemos juntos.',
         chips: [
           'Reporte de stock bajo',
           'Resumen de ventas',

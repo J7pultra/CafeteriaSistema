@@ -66,8 +66,8 @@ export const Layout: React.FC = () => {
               <Coffee size={22} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div className="guest-brand-title">Sistema Café</div>
-              <div className="guest-brand-subtitle">Gestión de Cafetería</div>
+              <div className="guest-brand-title">CafeteriaHuertas</div>
+              <div className="guest-brand-subtitle">Cafetería de Especialidad</div>
             </div>
           </Link>
 

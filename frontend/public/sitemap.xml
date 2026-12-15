@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://cafeteria-sistema.vercel.app/</loc>
+    <loc>https://cafeteriahuertas.vercel.app/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://cafeteria-sistema.vercel.app/store</loc>
+    <loc>https://cafeteriahuertas.vercel.app/store</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://cafeteria-sistema.vercel.app/chat</loc>
+    <loc>https://cafeteriahuertas.vercel.app/chat</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

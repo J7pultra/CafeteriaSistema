@@ -37,7 +37,7 @@ describe('LoginPage and AuthContext', () => {
       </AuthProvider>
     )
 
-    expect(screen.getByText('Sistema Café')).toBeInTheDocument()
+    expect(screen.getByText('CafeteriaHuertas')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('ej. barista_juan')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Ingresar al Sistema/i })).toBeInTheDocument()

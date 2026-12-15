@@ -140,7 +140,7 @@ export const LoginPage: React.FC = () => {
             <Coffee size={28} color="#fff" />
           </div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Sistema Café
+            CafeteriaHuertas
           </h1>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginTop: '4px' }}>
             {isRegister

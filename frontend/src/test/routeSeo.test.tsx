@@ -16,9 +16,9 @@ describe('RouteSeo', () => {
       </MemoryRouter>
     )
 
-    expect(document.title).toContain('CoffePlace')
+    expect(document.title).toContain('CafeteriaHuertas')
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cafeteria-sistema.vercel.app/store'
+      'https://cafeteriahuertas.vercel.app/store'
     )
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'index, follow'
@@ -36,7 +36,7 @@ describe('RouteSeo', () => {
       'noindex, nofollow'
     )
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cafeteria-sistema.vercel.app/dashboard'
+      'https://cafeteriahuertas.vercel.app/dashboard'
     )
   })
 })

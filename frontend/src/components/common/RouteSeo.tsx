@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
-const SITE_ORIGIN = 'https://cafeteria-sistema.vercel.app'
+const SITE_ORIGIN = 'https://cafeteriahuertas.vercel.app'
 
 interface RouteSeoConfig {
   title: string
@@ -11,9 +11,9 @@ interface RouteSeoConfig {
 }
 
 const DEFAULT_SEO: RouteSeoConfig = {
-  title: 'CoffePlace · Sistema Café — Cafetería en Cuenca y Pedidos Online',
+  title: 'CafeteriaHuertas — Cafetería en Cuenca y Pedidos Online',
   description:
-    'CoffePlace (Sistema Café) en Antonio Vega Muñoz, Cuenca. Cafetería de especialidad, bebidas calientes, frías, repostería artesanal y pedidos en línea.',
+    'CafeteriaHuertas en Antonio Vega Muñoz, Cuenca. Cafetería de especialidad, bebidas calientes, frías, repostería artesanal, desayunos, snacks y pedidos en línea.',
   canonicalPath: '/',
   indexable: true,
 }
@@ -21,34 +21,34 @@ const DEFAULT_SEO: RouteSeoConfig = {
 const ROUTE_SEO_MAP: Record<string, RouteSeoConfig> = {
   '/': DEFAULT_SEO,
   '/store': {
-    title: 'Menú y Pedidos Online | CoffePlace — Sistema Café Cuenca',
+    title: 'Menú y Pedidos Online | CafeteriaHuertas Cuenca',
     description:
-      'Explora el menú completo de CoffePlace (Antonio Vega Muñoz, Cuenca): bebidas calientes, café frío, repostería artesanal y desayunos con pedido online.',
+      'Explora el menú completo de CafeteriaHuertas (Antonio Vega Muñoz, Cuenca): bebidas calientes, café frío, repostería artesanal, desayunos y snacks con pedido online.',
     canonicalPath: '/store',
     indexable: true,
   },
   '/chat': {
-    title: 'Asistente Virtual y Soporte | CoffePlace — Sistema Café',
+    title: 'Asistente Virtual y Soporte | CafeteriaHuertas',
     description:
-      'Consulta disponibilidad del menú, precios en tiempo real, horarios de atención y el estado de tu pedido en CoffePlace (Sistema Café).',
+      'Consulta disponibilidad del menú, precios en tiempo real, horarios de atención y el estado de tu pedido en CafeteriaHuertas.',
     canonicalPath: '/chat',
     indexable: true,
   },
   '/login': {
-    title: 'Iniciar Sesión | Sistema Café',
-    description: 'Acceso para clientes, baristas y administración de Sistema Café.',
+    title: 'Iniciar Sesión | CafeteriaHuertas',
+    description: 'Acceso para clientes, baristas y administración de CafeteriaHuertas.',
     canonicalPath: '/login',
     indexable: false,
   },
   '/carritocliente': {
-    title: 'Mi Carrito | Sistema Café',
-    description: 'Revisa y confirma tu pedido de cafetería en línea en Sistema Café.',
+    title: 'Mi Carrito | CafeteriaHuertas',
+    description: 'Revisa y confirma tu pedido de cafetería en línea en CafeteriaHuertas.',
     canonicalPath: '/carritocliente',
     indexable: false,
   },
   '/my-orders': {
-    title: 'Mis Pedidos | Sistema Café',
-    description: 'Seguimiento en tiempo real del estado de tus pedidos en Sistema Café.',
+    title: 'Mis Pedidos | CafeteriaHuertas',
+    description: 'Seguimiento en tiempo real del estado de tus pedidos en CafeteriaHuertas.',
     canonicalPath: '/my-orders',
     indexable: false,
   },
@@ -84,7 +84,7 @@ export const RouteSeo: React.FC = () => {
   useEffect(() => {
     const config = ROUTE_SEO_MAP[pathname] ?? {
       ...DEFAULT_SEO,
-      title: `Gestión Interna | Sistema Café`,
+      title: `Gestión Interna | CafeteriaHuertas`,
       canonicalPath: pathname === '/' ? '/' : pathname,
       indexable: false,
     }
