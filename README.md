@@ -1,6 +1,11 @@
-# Sistema Café — Plataforma Empresarial Full-Stack con IA y Arquitectura MCP
+# CafeteriaHuertas (Sistema Café) — Plataforma Empresarial Full-Stack con IA y Arquitectura MCP
 
-Plataforma integral de comercio electrónico, gestión de baristas, inventario y trazabilidad operativa para cafetería de especialidad. Integra arquitectura limpia en Spring Boot, autorización granular basada en permisos (**PBAC**), bitácora de auditoría inmutable, interfaz web en React y un asistente conversacional conectado mediante **Model Context Protocol (MCP)**.
+Plataforma integral de comercio electrónico, gestión de baristas, inventario y trazabilidad operativa para **CafeteriaHuertas** (cafetería de especialidad en Antonio Vega Muñoz, Cuenca, Ecuador). Integra arquitectura limpia en Spring Boot, autorización granular basada en permisos (**PBAC**), bitácora de auditoría inmutable, interfaz web en React y un asistente conversacional conectado mediante **Model Context Protocol (MCP)**.
+
+- **Sitio web oficial (`CafeteriaHuertas`):** [https://cafeteriahuertas.vercel.app/](https://cafeteriahuertas.vercel.app/)
+- **Catálogo y pedidos en línea:** [https://cafeteriahuertas.vercel.app/store](https://cafeteriahuertas.vercel.app/store)
+- **Asistente Virtual / Sommelier IA:** [https://cafeteriahuertas.vercel.app/chat](https://cafeteriahuertas.vercel.app/chat)
+- **Documentación SEO y GEO:** [docs/DOCUMENTACION_COMPLETA_SEO_GEO.md](docs/DOCUMENTACION_COMPLETA_SEO_GEO.md)
 
 ---
 
