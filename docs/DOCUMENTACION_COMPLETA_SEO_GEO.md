@@ -3,7 +3,7 @@
 **Proyecto:** Sistema Café / CafeteriaHuertas (`J7pultra/CafeteriaSistema`)  
 **URL Principal en Producción:** `https://cafeteriahuertas.vercel.app/` *(alias anterior activo: `https://cafeteria-sistema.vercel.app/`)*  
 **Responsable:** Juan Pablo Huertas Abarca  
-**Fecha de actualización:** 15 de diciembre de 2026  
+**Fecha de actualización:** 16 de diciembre de 2026  
 
 ---
 
@@ -92,6 +92,7 @@ En una aplicación *Single Page Application* (React Router), todas las rutas com
 | `3decb98` | 2026-12-15 | Unificación inicial de entidad `CoffePlace`, `FAQPage` ampliado y HTML semántico inicial en `#root` |
 | `d301bd2` | 2026-12-15 | Renombre completo de marca a **`CafeteriaHuertas`** y dominio **`https://cafeteriahuertas.vercel.app/`** |
 | `7ec07ad` | 2026-12-15 | Etiqueta `<meta name="msvalidate.01">` para verificación de `cafeteriahuertas.vercel.app` en Bing |
+| `7d8d488` | 2026-12-16 | Enlaces públicos oficiales a `CafeteriaHuertas` (`https://cafeteriahuertas.vercel.app/`) en `README.md` |
 
 ---
 
@@ -110,29 +111,27 @@ Todas las capturas viven en [docs/evidencias/](evidencias) y están detalladas t
 - `10-google-search-coffeplace-indexado.png` — Aparición indexada inicial en Google Search.
 - `11-google-ai-overview-coffeplace.png` — Google AI Overview respondiendo con datos exactos antes del renombre (`CoffePlace que vende`).
 - `12-google-ai-overview-cafeteriahuertas.png` — Google AI Overview mostrando **`CafeteriaHuertas`** en 1.º lugar sin personalización (`pws=0`).
+- `13-pagespeed-cafeteriahuertas.png` — Auditoría oficial **PageSpeed Insights móvil** (`16 dic 2026, 10:01`): **Rendimiento `84` · Accesibilidad `88` · Prácticas recomendadas `100` · SEO `100`** (`TBT: 0 ms`, `LCP: 1,5 s`).
 
 ---
 
-## 6. Tareas Pendientes para Mañana (`16 dic 2026`)
+## 6. Progreso Verificado Hoy (`16 dic 2026`) y Pendientes Restantes
 
 > [!IMPORTANT]
 > **Regla crítica:** **No volver a cambiar el nombre (`CafeteriaHuertas`) ni el dominio (`https://cafeteriahuertas.vercel.app/`)**. Cada cambio reinicia el reloj de rastreo e indexación en Google desde cero.
 
-1. **Google Search Console — Solicitar indexación de `https://cafeteriahuertas.vercel.app/` (prioridad alta):**
-   - Entrar a [Google Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fcafeteriahuertas.vercel.app%2F) una vez se reinicie la cuota diaria.
-   - En **Inspección de URLs**, probar y pulsar **Solicitar indexación** para:
-     - `https://cafeteriahuertas.vercel.app/`
-     - `https://cafeteriahuertas.vercel.app/store`
-     - `https://cafeteriahuertas.vercel.app/chat`
-   - También volver a solicitar indexación para `https://cafeteria-sistema.vercel.app/` para que Google actualice su `canonical` hacia `https://cafeteriahuertas.vercel.app/`.
-2. **Verificar indexación pública (`pws=0`) tras el rastreo:**
-   - Probar `site:cafeteriahuertas.vercel.app` en Google (hasta que aparezcan `/` y `/store`).
-   - Probar `CafeteriaHuertas` y `CafeteriaHuertas que vende` desde una ventana incógnita o en otra PC para confirmar que ya aparecen los resultados orgánicos web y la *Visión general creada por IA* sin necesidad de corregir *"Cafeteria Huertas"*.
-3. **Fortalecer la autoridad externa (Off-Page SEO / GEO) de `CafeteriaHuertas`:**
-   - Actualizar la descripción / `About` / `README.md` del repositorio GitHub `J7pultra/CafeteriaSistema` para que enlace a `https://cafeteriahuertas.vercel.app/` con el nombre exacto **`CafeteriaHuertas`**.
-   - Conseguir al menos **3 a 5 reseñas reales** en la ficha de Google Maps de **`CafeteriaHuertas`** (mencionando `CafeteriaHuertas` y productos como cappuccino o croissant) y subir fotos reales del local/menú.
-   - Opcional: vincular perfiles sociales (Instagram / Facebook) en Google Business Profile usando el nombre **`CafeteriaHuertas`**.
+### Verificado y completado hoy (`16 dic 2026`)
+- **Google AI Overview (`CafeteriaHuertas`, `pws=0`):** Sin personalización, la *Visión general creada por IA* de Google ya responde de inicio describiendo directamente a **`CafeteriaHuertas`** en Antonio Vega Muñoz, Cuenca, horarios y productos.
+- **Bing Webmaster Tools (`cafeteriahuertas.vercel.app`):** El `sitemap.xml` pasó a **Status: `Success`**, **Last crawl: `12/15/2026`**, **URLs discovered: `3`**, **Errors: `0`**.
+- **Backlink público en GitHub:** `README.md` de `J7pultra/CafeteriaSistema` actualizado (`7d8d488`) con enlaces directos a `https://cafeteriahuertas.vercel.app/`, `/store` y `/chat`.
+- **Auditoría PageSpeed Insights móvil (`16 dic 2026, 10:01`):** **SEO `100/100`**, **Prácticas recomendadas `100/100`**, **Accesibilidad `88/100`**, **Rendimiento `84/100`** (`FCP: 1,5 s`, `LCP: 1,5 s`, `TBT: 0 ms`).
+
+### Pendientes restantes
+1. **Google Search Console — Solicitar indexación tras ventana móvil de 24 horas (hoy después de las `13:00`):**
+   - A las `09:59` aún estaba activa la cuota de 24h del día anterior (`12:40` del `15 dic`). Entrar a [Google Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fcafeteriahuertas.vercel.app%2F) después de las `13:00` y pulsar **Solicitar indexación** para `/`, `/store`, `/chat` (y en `cafeteria-sistema.vercel.app/`).
+2. **Verificar indexación pública web (`pws=0`) tras el rastreo:**
+   - Comprobar `site:cafeteriahuertas.vercel.app` y `CafeteriaHuertas que vende` en ventana incógnita cuando Google procese el rastreo.
+3. **Reseñas y perfiles sociales de `CafeteriaHuertas`:**
+   - Conseguir al menos **3 a 5 reseñas reales** en la ficha de Google Maps de **`CafeteriaHuertas`** (mencionando `CafeteriaHuertas` y productos) + fotos del local/menú.
 4. **Bing Places (`CafePlace` → `CafeteriaHuertas`):**
-   - Revisar si llegó el PIN de verificación de Microsoft Bing Places (correo/postal). Una vez verificado, actualizar el nombre de la ficha de `CafePlace` a **`CafeteriaHuertas`** y su sitio web a `https://cafeteriahuertas.vercel.app/`.
-5. **Auditoría PageSpeed / Lighthouse móvil:**
-   - Ejecutar PageSpeed Insights sobre `https://cafeteriahuertas.vercel.app/` y guardar captura de respaldo de rendimiento/SEO móvil.
+   - Aún no llega el correo/PIN de verificación de Microsoft Bing Places. Al llegar el PIN, actualizar el nombre a **`CafeteriaHuertas`** y el sitio web a `https://cafeteriahuertas.vercel.app/`.
