@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360" role="img" aria-label="Arquitectura Cloud $0 de CafeteriaHuertas">
+  <defs>
+    <linearGradient id="cArchBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120B07"/>
+      <stop offset="100%" stop-color="#22140C"/>
+    </linearGradient>
+    <filter id="aGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="cDots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#F59E0B" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <rect width="1160" height="360" rx="18" fill="url(#cArchBg)" stroke="#F59E0B" stroke-opacity="0.28" stroke-width="1.5"/>
+  <rect width="1160" height="360" rx="18" fill="url(#cDots)"/>
+
+  <text x="36" y="38" fill="#FEF3C7" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800">
+    Arquitectura Cloud Multicapa ($0/mes) · CafeteriaHuertas
+  </text>
+  <text x="36" y="58" fill="#D6D3D1" font-family="Segoe UI, sans-serif" font-size="12">
+    Vercel (Frontend + SEO/GEO) · Render Docker (Backend, MCP Server, Agente IA, Key Value Redis) · Neon (PostgreSQL SSL)
+  </text>
+
+  <g fill="none" stroke-width="2">
+    <path d="M 246 168 L 366 130" stroke="#FCD34D" stroke-opacity="0.38"/>
+    <path d="M 246 212 L 366 250" stroke="#C084FC" stroke-opacity="0.38"/>
+    <path d="M 596 122 L 736 112" stroke="#34D399" stroke-opacity="0.38"/>
+    <path d="M 596 148 L 736 205" stroke="#FB7185" stroke-opacity="0.38"/>
+    <path d="M 596 242 L 736 216" stroke="#FB7185" stroke-opacity="0.38"/>
+    <path d="M 596 268 L 736 286" stroke="#F59E0B" stroke-opacity="0.38"/>
+    <path d="M 836 260 C 690 220, 660 162, 596 142" stroke="#F59E0B" stroke-opacity="0.30" stroke-dasharray="5 5"/>
+  </g>
+
+  <circle r="4.5" fill="#FCD34D" filter="url(#aGlow)"><animateMotion dur="2.1s" repeatCount="indefinite" path="M 246 168 L 366 130"/></circle>
+  <circle r="4.5" fill="#C084FC" filter="url(#aGlow)"><animateMotion dur="2.3s" repeatCount="indefinite" begin="0.4s" path="M 246 212 L 366 250"/></circle>
+  <circle r="4.5" fill="#34D399" filter="url(#aGlow)"><animateMotion dur="2.0s" repeatCount="indefinite" begin="0.2s" path="M 596 122 L 736 112"/></circle>
+  <circle r="4" fill="#FB7185" filter="url(#aGlow)"><animateMotion dur="2.2s" repeatCount="indefinite" begin="0.6s" path="M 596 148 L 736 205"/></circle>
+  <circle r="4" fill="#FB7185" filter="url(#aGlow)"><animateMotion dur="1.9s" repeatCount="indefinite" begin="0.1s" path="M 596 242 L 736 216"/></circle>
+  <circle r="4.5" fill="#F59E0B" filter="url(#aGlow)"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0.5s" path="M 596 268 L 736 286"/></circle>
+  <circle r="4" fill="#FDE68A" filter="url(#aGlow)"><animateMotion dur="2.8s" repeatCount="indefinite" begin="1s" path="M 836 260 C 690 220, 660 162, 596 142"/></circle>
+
+  <g transform="translate(36, 130)">
+    <rect width="210" height="122" rx="14" fill="#2A170E" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="16" y="28" fill="#FCD34D" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700">VERCEL FREE · HTTPS</text>
+    <text x="16" y="54" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="800">coffee-frontend</text>
+    <text x="16" y="75" fill="#FDE68A" font-family="Consolas, monospace" font-size="11.5">React 19 · TS · Vite</text>
+    <text x="16" y="96" fill="#D6D3D1" font-family="Segoe UI, sans-serif" font-size="11">Tienda · Admin · Sommelier</text>
+    <text x="16" y="112" fill="#A8A29E" font-family="Segoe UI, sans-serif" font-size="10.5">Schema.org · Sitemap · llms.txt</text>
+  </g>
+
+  <g transform="translate(366, 86)">
+    <rect width="230" height="98" rx="14" fill="#1F1612" stroke="#F59E0B" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="16" y="26" fill="#FCD34D" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">RENDER DOCKER · :8080</text>
+    <text x="16" y="50" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="15" font-weight="800">coffee-backend</text>
+    <text x="16" y="70" fill="#FDE68A" font-family="Consolas, monospace" font-size="11">Spring Boot 3.3.5 · PBAC</text>
+    <text x="16" y="88" fill="#D6D3D1" font-family="Segoe UI, sans-serif" font-size="10.5">23 permisos · Auditoría AOP</text>
+  </g>
+
+  <g transform="translate(366, 206)">
+    <rect width="230" height="98" rx="14" fill="#23142E" stroke="#C084FC" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="16" y="26" fill="#D8B4FE" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">RENDER DOCKER · :8000</text>
+    <text x="16" y="50" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="15" font-weight="800">coffee-mcp-client</text>
+    <text x="16" y="70" fill="#E9D5FF" font-family="Consolas, monospace" font-size="11">Python 3.12 · Starlette</text>
+    <text x="16" y="88" fill="#D6D3D1" font-family="Segoe UI, sans-serif" font-size="10.5">Gemini · PromptShield · Edge-TTS</text>
+  </g>
+
+  <g transform="translate(736, 76)">
+    <rect width="220" height="74" rx="14" fill="#0B2A22" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="16" y="26" fill="#6EE7B7" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">NEON · POSTGRESQL 18 SSL</text>
+    <text x="16" y="48" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="800">neondb (AWS sa-east-1)</text>
+    <text x="16" y="64" fill="#A7F3D0" font-family="Segoe UI, sans-serif" font-size="10.5">Catálogo, Órdenes, AuditLogs</text>
+  </g>
+
+  <g transform="translate(736, 168)">
+    <rect width="220" height="74" rx="14" fill="#2A111A" stroke="#FB7185" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="16" y="26" fill="#FDA4AF" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">RENDER KEY VALUE · REDIS</text>
+    <text x="16" y="48" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="14.5" font-weight="800">coffee-redis</text>
+    <text x="16" y="64" fill="#FECDD3" font-family="Segoe UI, sans-serif" font-size="10.5">Memoria IA · 2FA · SemCache</text>
+  </g>
+
+  <g transform="translate(736, 260)">
+    <rect width="220" height="68" rx="14" fill="#332008" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="16" y="24" fill="#FCD34D" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">RENDER DOCKER · :8001</text>
+    <text x="16" y="44" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">coffee-mcp-server</text>
+    <text x="16" y="60" fill="#FDE68A" font-family="Segoe UI, sans-serif" font-size="10.5">Spring AI WebFlux · 27 @Tool</text>
+  </g>
+
+  <g transform="translate(978, 128)">
+    <rect width="146" height="122" rx="14" fill="#171412" stroke="#FCD34D" stroke-opacity="0.4" stroke-width="1.5"/>
+    <text x="73" y="34" text-anchor="middle" fill="#34D399" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700">UPTIMEROBOT</text>
+    <text x="73" y="64" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="22" font-weight="800">100%</text>
+    <text x="73" y="84" text-anchor="middle" fill="#D6D3D1" font-family="Segoe UI, sans-serif" font-size="10.5">Uptime monitor</text>
+    <text x="73" y="102" text-anchor="middle" fill="#FCD34D" font-family="Consolas, monospace" font-size="10">cada 14 min</text>
+  </g>
+
+  <text x="36" y="340" fill="#A8A29E" font-family="Segoe UI, sans-serif" font-size="11">
+    ● REST / JWT   ● Sommelier IA SSE   ● PostgreSQL SSL   ● Redis Key Value   ● MCP Tools (Spring AI)
+  </text>
+</svg>

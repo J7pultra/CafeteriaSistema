@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 18" width="1200" height="18" role="presentation">
+  <defs>
+    <linearGradient id="cafeDiv" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D97706" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#D97706" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#FDE68A" stop-opacity="0.7"/>
+      <stop offset="70%" stop-color="#D97706" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cafePulse" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="8" width="1200" height="2" rx="1" fill="url(#cafeDiv)"/>
+  <rect x="-240" y="7" width="240" height="4" rx="2" fill="url(#cafePulse)">
+    <animate attributeName="x" values="-240;1200" dur="3.8s" repeatCount="indefinite"/>
+  </rect>
+</svg>

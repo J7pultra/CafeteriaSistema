@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="CafeteriaHuertas — Sistema Café Enterprise Hero Banner">
+  <defs>
+    <linearGradient id="cafeBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F0906">
+        <animate attributeName="stop-color" values="#0F0906;#1C110A;#0F0906" dur="11s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="55%" stop-color="#2A170E">
+        <animate attributeName="stop-color" values="#2A170E;#3E2213;#2A170E" dur="11s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#7C3F19">
+        <animate attributeName="stop-color" values="#7C3F19;#B45309;#7C3F19" dur="11s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <radialGradient id="cremaGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="latteGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amberLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FDE68A" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="cafeGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#FDE68A" fill-opacity="0.12"/>
+    </pattern>
+    <clipPath id="cafeClip">
+      <rect width="1200" height="320" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cafeClip)">
+    <rect width="1200" height="320" fill="url(#cafeBg)"/>
+    <rect width="1200" height="320" fill="url(#cafeGrid)">
+      <animateTransform attributeName="transform" type="translate" values="0,0;44,0;0,0" dur="22s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Warm crema ambient orbs -->
+    <circle cx="960" cy="110" r="220" fill="url(#cremaGlow)">
+      <animate attributeName="cx" values="960;900;960" dur="10s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="110;145;110" dur="10s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="170" cy="290" r="190" fill="url(#latteGlow)">
+      <animate attributeName="r" values="190;230;190" dur="8s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Animated rising coffee steam ribbons on right -->
+    <g fill="none" stroke="#FDE68A" stroke-linecap="round" stroke-opacity="0.28">
+      <path d="M 985 268 Q 970 230 990 198 T 985 130" stroke-width="2.5">
+        <animate attributeName="stroke-opacity" values="0.08;0.38;0.08" dur="3.8s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="0,12;0,-10;0,12" dur="4.2s" repeatCount="indefinite"/>
+      </path>
+      <path d="M 1015 272 Q 1032 230 1010 192 T 1018 122" stroke-width="2.2">
+        <animate attributeName="stroke-opacity" values="0.32;0.06;0.32" dur="4.4s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="0,10;0,-14;0,10" dur="4.8s" repeatCount="indefinite"/>
+      </path>
+      <path d="M 1045 268 Q 1030 228 1052 195 T 1044 132" stroke-width="2">
+        <animate attributeName="stroke-opacity" values="0.12;0.34;0.12" dur="3.5s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="translate" values="0,14;0,-8;0,14" dur="3.9s" repeatCount="indefinite"/>
+      </path>
+    </g>
+
+    <!-- Status pill -->
+    <g transform="translate(76, 48)">
+      <rect width="286" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.09" stroke="#FCD34D" stroke-opacity="0.35"/>
+      <circle cx="18" cy="15" r="4.5" fill="#34D399">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <text x="32" y="19.5" fill="#FEF3C7" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.08em">LIVE EN PRODUCCIÓN · CUENCA, EC</text>
+    </g>
+
+    <!-- Coffee cup icon emblem -->
+    <g transform="translate(76, 102)">
+      <rect width="74" height="74" rx="18" fill="#FEF3C7" fill-opacity="0.96"/>
+      <path d="M21 31h26v14a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10V31z" fill="#78350F"/>
+      <path d="M47 34h4a5.5 5.5 0 0 1 0 11h-4" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M28 24c0-3 3-3 3-6M35 24c0-3 3-3 3-6M42 24c0-3 3-3 3-6" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round">
+        <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2.2s" repeatCount="indefinite"/>
+      </path>
+    </g>
+
+    <!-- Title -->
+    <text x="172" y="138" fill="#FFFFFF" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="52" font-weight="800" letter-spacing="-0.02em">
+      CafeteriaHuertas
+    </text>
+    <text x="174" y="170" fill="#FDE68A" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="18.5" font-weight="500">
+      Sistema Café Enterprise · E-Commerce · Sommelier IA · MCP · SEO/GEO
+    </text>
+
+    <!-- Scanning shimmer -->
+    <rect x="76" y="198" width="540" height="2" rx="1" fill="#FCD34D" fill-opacity="0.20"/>
+    <rect x="76" y="198" width="160" height="2" rx="1" fill="url(#amberLine)" filter="url(#cGlow)">
+      <animate attributeName="x" values="76;456;76" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Feature pills -->
+    <g transform="translate(76, 224)" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12.5" font-weight="600">
+      <rect width="136" height="32" rx="8" fill="#FFFFFF" fill-opacity="0.10" stroke="#FCD34D" stroke-opacity="0.28"/>
+      <text x="68" y="20.5" text-anchor="middle" fill="#FEF3C7">☕ Spring Boot 3</text>
+
+      <g transform="translate(148, 0)">
+        <rect width="130" height="32" rx="8" fill="#FFFFFF" fill-opacity="0.10" stroke="#FCD34D" stroke-opacity="0.28"/>
+        <text x="65" y="20.5" text-anchor="middle" fill="#FEF3C7">⚛️ React 19 · Vite</text>
+      </g>
+
+      <g transform="translate(290, 0)">
+        <rect width="132" height="32" rx="8" fill="#FFFFFF" fill-opacity="0.10" stroke="#FCD34D" stroke-opacity="0.28"/>
+        <text x="66" y="20.5" text-anchor="middle" fill="#FEF3C7">🤖 27 Tools MCP</text>
+      </g>
+
+      <g transform="translate(434, 0)">
+        <rect width="144" height="32" rx="8" fill="#FFFFFF" fill-opacity="0.10" stroke="#FCD34D" stroke-opacity="0.28"/>
+        <text x="72" y="20.5" text-anchor="middle" fill="#FEF3C7">☁️ Neon·Render·Vercel</text>
+      </g>
+    </g>
+
+    <!-- Floating KPI card -->
+    <g transform="translate(888, 56)">
+      <rect width="236" height="148" rx="16" fill="#0F0906" fill-opacity="0.58" stroke="#FCD34D" stroke-opacity="0.32"/>
+      <text x="20" y="28" fill="#FCD34D" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.09em">PRODUCCIÓN CLOUD</text>
+      <circle cx="212" cy="24" r="4" fill="#34D399">
+        <animate attributeName="r" values="3.5;5.5;3.5" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="20" y="58" fill="#D6D3D1" font-family="Consolas, monospace" font-size="12">Hosting Cost</text>
+      <text x="216" y="58" text-anchor="end" fill="#34D399" font-family="Consolas, monospace" font-size="12" font-weight="700">$0 / mes</text>
+      <text x="20" y="84" fill="#D6D3D1" font-family="Consolas, monospace" font-size="12">Permisos PBAC</text>
+      <text x="216" y="84" text-anchor="end" fill="#FFFFFF" font-family="Consolas, monospace" font-size="12" font-weight="700">23 grants</text>
+      <text x="20" y="110" fill="#D6D3D1" font-family="Consolas, monospace" font-size="12">MCP Tools</text>
+      <text x="216" y="110" text-anchor="end" fill="#FCD34D" font-family="Consolas, monospace" font-size="12" font-weight="700">27 @Tool</text>
+      <text x="20" y="135" fill="#D6D3D1" font-family="Consolas, monospace" font-size="12">SEO / GEO</text>
+      <text x="216" y="135" text-anchor="end" fill="#FDE68A" font-family="Consolas, monospace" font-size="12" font-weight="700">Indexado ✓</text>
+    </g>
+
+    <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="19.5" fill="none" stroke="#FCD34D" stroke-opacity="0.24" stroke-width="1.5"/>
+  </g>
+</svg>
