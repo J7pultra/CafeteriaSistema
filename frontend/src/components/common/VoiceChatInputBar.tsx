@@ -241,6 +241,7 @@ export const VoiceChatInputBar: React.FC<VoiceChatInputBarProps> = ({
         {/* Campo de texto multimodal: bloqueado durante loading solo si el modo voz está apagado (en voz permite Barge-In al escribir) */}
         <input
           type="text"
+          aria-label="Escribir consulta al asistente virtual"
           style={{
             flex: 1,
             minWidth: 0,
@@ -325,6 +326,8 @@ export const VoiceChatInputBar: React.FC<VoiceChatInputBarProps> = ({
         {showSendButton && (
           <button
             type="submit"
+            aria-label="Enviar mensaje"
+            title="Enviar mensaje"
             className={compact ? 'btn btn-primary btn-sm' : 'btn btn-primary'}
             style={{
               padding: compact ? '7px 11px' : '8px 16px',

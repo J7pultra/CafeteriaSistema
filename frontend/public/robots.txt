@@ -8,3 +8,4 @@ Disallow: /orders
 Disallow: /catalog
 
 Sitemap: https://cafeteriahuertas.vercel.app/sitemap.xml
+Agentmap: https://cafeteriahuertas.vercel.app/.well-known/ard.json

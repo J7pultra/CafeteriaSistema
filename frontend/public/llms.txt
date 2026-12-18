@@ -1,0 +1,22 @@
+# CafeteriaHuertas (Cafetería Huertas)
+
+> CafeteriaHuertas es una cafetería de especialidad ubicada en Antonio Vega Muñoz, 010101 Cuenca, Ecuador. Ofrece catálogo digital en tiempo real, pedidos en línea para retiro en barra y consumo en el local (actualmente sin servicio propio de envío a domicilio).
+
+## Menú Principal y Precios (USD)
+- **Cappuccino Tradicional:** $3.50 USD — Espresso doble con leche vaporizada y microespuma cremosa.
+- **Espresso Doble de Especialidad:** $2.75 USD — Extracción concentrada de café ecuatoriano de altura.
+- **Croissant Artesanal:** $2.75 USD — Hojaldre horneado fresco cada mañana.
+- **Categorías disponibles:** Bebidas calientes, bebidas frías, repostería artesanal, desayunos y snacks.
+
+## Horarios, Contacto y Entregas
+- **Dirección:** Antonio Vega Muñoz, 010101 Cuenca, Azuay, Ecuador
+- **Teléfono:** +593 98 745 4064 (0987454064)
+- **Horario de atención:** Lunes a viernes de 07:00 a 22:00; sábados y domingos de 08:00 a 21:00
+- **Modalidad de pedido (delivery / retiro):** Pedidos en línea con **retiro en barra** y consumo en el local. Actualmente **no ofrecemos envíos a domicilio propio**.
+- **Métodos de pago:** Efectivo, tarjeta de crédito, tarjeta de débito y transferencia bancaria.
+
+## Enlaces Principales
+- [Inicio CafeteriaHuertas](https://cafeteriahuertas.vercel.app/): Página principal y presentación de la cafetería
+- [Catálogo y Pedidos Online](https://cafeteriahuertas.vercel.app/store): Menú actualizado con stock y precios en tiempo real
+- [Asistente Virtual y Soporte](https://cafeteriahuertas.vercel.app/chat): Consultas de menú, disponibilidad y seguimiento de pedidos
+- [Sitemap XML](https://cafeteriahuertas.vercel.app/sitemap.xml): Mapa completo de rutas públicas indexables

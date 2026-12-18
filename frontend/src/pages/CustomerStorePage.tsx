@@ -268,6 +268,7 @@ export const CustomerStorePage: React.FC = () => {
           />
           <input
             type="text"
+            aria-label="Buscar producto por nombre o descripción"
             className="form-input"
             style={{ paddingLeft: '40px', width: '100%' }}
             placeholder="Buscar por nombre o descripción..."
@@ -279,6 +280,7 @@ export const CustomerStorePage: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
           <Filter size={18} color="var(--accent-gold)" style={{ flexShrink: 0 }} />
           <select
+            aria-label="Filtrar productos por categoría"
             className="form-select"
             style={{ maxWidth: '100%' }}
             value={categoryFilter}
@@ -550,18 +552,18 @@ export const CustomerStorePage: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
             <div>
               <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
-                ¿Qué vende CafeteriaHuertas en Cuenca?
+                ¿Qué vende CafeteriaHuertas en Cuenca y a qué precio?
               </h3>
               <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                En CafeteriaHuertas vendemos café de especialidad, bebidas calientes, bebidas frías, repostería artesanal, desayunos y snacks con precios en vivo y pedidos en línea.
+                Vendemos café de especialidad, bebidas calientes (Cappuccino Tradicional $3.50, Espresso Doble de Especialidad $2.75), bebidas frías, repostería artesanal (Croissant Artesanal $2.75), desayunos y snacks con precios en vivo.
               </p>
             </div>
             <div>
               <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent-gold)', marginBottom: '2px' }}>
-                ¿Dónde comprar café abierto ahora en Cuenca?
+                ¿Ofrecen envíos a domicilio o solo retiro en barra?
               </h3>
               <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                En CafeteriaHuertas (Antonio Vega Muñoz, 010101 Cuenca) puedes consultar disponibilidad y precios en vivo desde nuestro catálogo online o retirar en barra.
+                Actualmente los pedidos realizados en la tienda en línea se preparan para retiro en barra y consumo en el local (Antonio Vega Muñoz, 010101 Cuenca); no contamos con envío a domicilio propio.
               </p>
             </div>
             <div>

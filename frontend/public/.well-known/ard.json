@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:cafeteriahuertas.vercel.app:web:assistant",
+      "displayName": "Asistente Virtual CafeteriaHuertas",
+      "description": "Asistente conversacional de CafeteriaHuertas (Cuenca, Ecuador) para consultar el menú, precios en vivo en USD, horarios y estado de pedidos.",
+      "type": "application/openapi+json",
+      "url": "https://cafeteriahuertas.vercel.app/llms.txt",
+      "representativeQueries": [
+        "¿Qué vende CafeteriaHuertas y a qué precio?",
+        "¿Cuál es el horario de CafeteriaHuertas en Cuenca?",
+        "¿CafeteriaHuertas ofrece envíos a domicilio o retiro en barra?"
+      ]
+    }
+  ]
+}

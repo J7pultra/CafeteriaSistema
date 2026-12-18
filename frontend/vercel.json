@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!robots\\.txt|sitemap\\.xml|a9d4e8f21b3c460785a9e2d1c4f0b738\\.txt|favicon\\.svg|icons\\.svg|assets/).*)",
+      "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|cafeteriahuertas-og\\.png|a9d4e8f21b3c460785a9e2d1c4f0b738\\.txt|favicon\\.svg|icons\\.svg|assets/).*)",
       "destination": "/index.html"
     }
   ],
@@ -16,11 +16,37 @@
       ]
     },
     {
-      "source": "/(favicon\\.svg|icons\\.svg)",
+      "source": "/(favicon\\.svg|icons\\.svg|cafeteriahuertas-og\\.png)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/ard.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
         }
       ]
     },
