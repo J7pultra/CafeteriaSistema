@@ -11,9 +11,9 @@ interface RouteSeoConfig {
 }
 
 const DEFAULT_SEO: RouteSeoConfig = {
-  title: 'CafeteriaHuertas — Cafetería en Cuenca y Pedidos Online',
+  title: 'CafeteriaHuertas (Cafetería Huertas) — Cafetería en Cuenca y Pedidos Online',
   description:
-    'CafeteriaHuertas en Antonio Vega Muñoz, Cuenca. Cafetería de especialidad, bebidas calientes, frías, repostería artesanal, desayunos, snacks y pedidos en línea.',
+    'CafeteriaHuertas (Cafetería Huertas) en Antonio Vega Muñoz, Cuenca. Cafetería de especialidad, bebidas calientes, frías, repostería artesanal, desayunos, snacks y pedidos en línea.',
   canonicalPath: '/',
   indexable: true,
 }
